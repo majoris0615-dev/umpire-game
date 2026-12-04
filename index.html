@@ -19,6 +19,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #app{height:100dvh;max-width:1100px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .top{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line)}
 .top h1{font:400 22px/1 "Black Han Sans",sans-serif;margin:0;white-space:nowrap}
+#home{all:unset;cursor:pointer;border-radius:6px;padding:4px 2px}
+#home:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .top .st{display:flex;gap:12px;margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap;align-items:center}
 .top .st b{color:var(--ink);font-variant-numeric:tabular-nums}
 .top button{min-height:34px;padding:2px 10px;font-size:13px}
@@ -57,13 +59,22 @@ button:disabled{opacity:.35;cursor:default}
 .ok{background:#173d27;color:#6fe39b}.ng{background:#45161a;color:#ff8a8f}
 .rows{font-size:14px;line-height:1.55}
 .rows div{display:flex;gap:8px}.rows span{color:var(--mute);flex:none;width:58px}
-.cbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-#cNext{background:var(--strike);color:#1a1200;border:0}
+.ctrl button[hidden]{display:none}
+#bR{background:#22314f;color:var(--ink);font-size:22px}
+#bN{background:#eef1f7;color:#0b1222}
+.btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .legend{font-size:12px;color:var(--mute);margin-top:4px;text-align:center}
 .res .big{font:400 64px/1 "Anton",sans-serif;color:var(--strike)}
 .res .grade{font:400 26px/1.1 "Black Han Sans",sans-serif;margin:4px 0 12px}
 .res .rows{margin-bottom:14px}
 .res .rows span{width:110px}
+.save{width:100%;margin-bottom:8px;background:#22314f;border-color:#3b5486}
+#imgOv{z-index:5;flex-direction:column;gap:10px;background:rgba(4,6,12,.95)}
+#quit{z-index:6}
+#imgOv img{max-width:min(100%,420px);max-height:calc(100% - 120px);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#imgOv p{margin:0;color:#cfd6e8;font-size:14px;text-align:center}
+#imgOv .btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,420px)}
+#dl{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#1a1200;background:var(--strike);border-radius:10px;font-weight:700;min-height:44px}
 .res .btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:480px){#mini{width:112px;height:132px}.top h1{font-size:19px}.top .st{gap:8px;font-size:13px}#card{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px}.rows{font-size:13px}.rows span{width:50px}}
 @media(prefers-reduced-motion:reduce){#call{transition:none}}
@@ -72,7 +83,7 @@ button:disabled{opacity:.35;cursor:default}
 <body>
 <div id="app">
   <div class="top">
-    <h1>심판 게임</h1>
+    <h1><button id="home" title="처음 화면으로">심판 게임</button></h1>
     <div class="st"><span>투구 <b id="cnt">0 / 20</b></span><span>정답 <b id="ok">0</b></span><button id="mute">소리 끔</button></div>
   </div>
   <div id="wrap">
@@ -85,7 +96,6 @@ button:disabled{opacity:.35;cursor:default}
       <div>
         <div id="cBadge" class="badge ok">정답</div>
         <div class="rows" id="cRows"></div>
-        <div class="cbtn"><button id="cReplay">느리게 보기</button><button id="cNext">다음 공</button></div>
       </div>
     </div>
     <div class="ov on" id="menu">
@@ -105,6 +115,8 @@ button:disabled{opacity:.35;cursor:default}
         <div id="best"></div>
       </div>
     </div>
+    <div class="ov" id="imgOv"><img id="resImg" alt="결과 이미지"><p>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="btn2"><a id="dl" download="심판게임_결과.png">이미지 받기</a><button id="imgClose">닫기</button></div></div>
+    <div class="ov" id="quit"><div class="box"><h2 style="font-size:28px">경기를 그만둘까요?</h2><p>이번 판 기록은 저장되지 않습니다.</p><div class="btn2"><button id="qYes">그만두기</button><button id="qNo" class="go" style="font-size:18px;min-height:44px">계속하기</button></div></div></div>
     <div class="ov" id="res">
       <div class="box res" id="resBox"></div>
     </div>
@@ -112,6 +124,8 @@ button:disabled{opacity:.35;cursor:default}
   <div class="ctrl">
     <button id="bB" disabled>볼<kbd>←</kbd></button>
     <button id="bS" disabled>스트라이크<kbd>→</kbd></button>
+    <button id="bR" hidden>느리게 보기</button>
+    <button id="bN" hidden>다음 공</button>
   </div>
 </div>
 <script>
@@ -184,7 +198,7 @@ const ro=new ResizeObserver(resize);ro.observe(wrap);
 function pickType(){let t=R()*TYPES.reduce((a,b)=>a+b.w,0);for(const ty of TYPES){t-=ty.w;if(t<=0)return ty}return TYPES[0]}
 function genPitch(){
   const D=DIFF[diff],hand=R()<.72?'R':'L',side=R()<.6?'R':'L',h=Math.round(rnd(170,196))/100,zb=h*.2764,zt=h*.5635;
-  const ty=pickType(),kmh=Math.round(rnd(ty.v[0],ty.v[1])+D.dv),v0=kmh/3.6,m=hand==='R'?1:-1;
+  const ty=pickType(),kmh=diff==='hard'&&ty.name==='직구'?Math.round(rnd(150,160.4)):Math.round(rnd(ty.v[0],ty.v[1])+D.dv),v0=kmh/3.6,m=hand==='R'?1:-1;
   const r=R(),cat=r<D.edge?'edge':r<D.edge+(1-D.edge)*.55?'in':'out';
   const ex=ZH+BR,eb=zb-BR,et=zt+BR;let tx,ty2;
   if(cat==='in'){tx=rnd(-(ZH-.06),ZH-.06);ty2=rnd(zb+.06,zt-.06)}
@@ -284,18 +298,19 @@ function pop(){if(!ac||muted)return;const t=ac.currentTime,s=ac.createBufferSour
 $('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'소리 켬':'소리 끔';if(crowd)crowd.gain.value=muted?0:.035};
 
 /* ---------- 진행 ---------- */
-let diff='normal',st='menu',cur=null,t0=0,idx=0,recs=[],caught=false,enabled=false,rec=null;
+let last=null,diff='normal',st='menu',cur=null,t0=0,idx=0,recs=[],caught=false,enabled=false,rec=null;
 const bestKey=d=>'ump_best_'+d;
 function getBest(d){try{return +localStorage.getItem(bestKey(d))||0}catch(e){return 0}}
 function setBest(d,v){try{localStorage.setItem(bestKey(d),v)}catch(e){}}
 function showBest(){const b=getBest(diff);$('best').textContent=b?`${DIFF[diff].name} 최고 기록: ${b}%`:''}
 $('diffs').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;document.querySelectorAll('#diffs button').forEach(x=>x.classList.toggle('on',x===b));showBest()};
 function setBtns(on){enabled=on;$('bB').disabled=!on;$('bS').disabled=!on}
+function ctrl(mode){const nx=mode==='next';$('bB').hidden=nx;$('bS').hidden=nx;$('bR').hidden=!nx;$('bN').hidden=!nx}
 function hud(){$('cnt').textContent=`${Math.min(idx,N)} / ${N}`;$('ok').textContent=recs.filter(r=>r.ok).length}
 function start(){audio();if(ac&&ac.state==='suspended')ac.resume();recs=[];idx=0;$('menu').classList.remove('on');$('res').classList.remove('on');next()}
 function next(){
   if(idx>=N){results();return}
-  idx++;cur=genPitch();caught=false;rec=null;st='live';t0=performance.now();setBtns(false);
+  idx++;cur=genPitch();caught=false;rec=null;st='live';t0=performance.now();setBtns(false);ctrl('judge');
   $('card').classList.remove('on');$('speed').classList.remove('on');hud();
   $('ht').textContent=`타자 ${Math.round(cur.h*100)}cm ${cur.side==='R'?'우타':'좌타'}  투수 ${cur.hand==='R'?'우투':'좌투'}`;
 }
@@ -312,16 +327,17 @@ function where(){
 function judge(call){
   if(!enabled||st!=='live')return;setBtns(false);
   const rt=(performance.now()-t0)/1000-WIND-cur.tEnd;
-  rec={ty:cur.ty.name,kmh:cur.kmh,truth:cur.truth,call,ok:call===cur.truth,cat:cur.cat,rt};recs.push(rec);hud();
+  rec={ty:cur.ty.name,kmh:cur.kmh,truth:cur.truth,call,ok:call===cur.truth,cat:cur.cat,rt,mx:cur.mid.x,my:(cur.mid.y-cur.zb)/(cur.zt-cur.zb),bh:cur.zt-cur.zb};recs.push(rec);hud();
   const ce=$('call');ce.textContent=call==='S'?'스트라이크!':'볼';ce.style.color=call==='S'?'#f2b01e':'#3fd17c';ce.classList.add('on');
   setTimeout(()=>ce.classList.remove('on'),650);
   st='after';setTimeout(showCard,450);
 }
 function showCard(){
+  if(st==='menu')return;
   const b=$('cBadge');b.textContent=rec.ok?'정답':'오심';b.className='badge '+(rec.ok?'ok':'ng');
   const nm=x=>x==='S'?'스트라이크':'볼';
   $('cRows').innerHTML=[['구종',`${rec.ty} ${rec.kmh}km/h`],['실제',nm(rec.truth)],['내 판정',nm(rec.call)],['위치',where()]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('cNext').textContent=idx>=N?'결과 보기':'다음 공';drawMini();$('card').classList.add('on');st='card';
+  $('bN').textContent=idx>=N?'결과 보기':'다음 공';drawMini();$('card').classList.add('on');if(st==='paused'&&before)before.st='card';else st='card';ctrl('next');$('bN').disabled=$('bR').disabled=false;
 }
 function drawMini(){
   const c=$('mini'),x=c.getContext('2d'),w=c.width,h=c.height,sc=w/1.0,cy=(cur.zb+cur.zt)/2,X=v=>w/2+v*sc,Y=v=>h/2-(v-cy)*sc;
@@ -334,21 +350,67 @@ function drawMini(){
   x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(pe[0],pe[1],r,0,Math.PI*2);x.stroke();
 }
 function results(){
-  st='menu';setBtns(false);$('card').classList.remove('on');
+  st='menu';setBtns(false);ctrl('judge');$('card').classList.remove('on');
   const ok=recs.filter(r=>r.ok).length,acc=Math.round(ok/recs.length*100),ed=recs.filter(r=>r.cat==='edge'),edo=ed.filter(r=>r.ok).length;
   const rts=recs.map(r=>r.rt).filter(v=>v>0),art=rts.length?(rts.reduce((a,b)=>a+b,0)/rts.length).toFixed(2):'-';
   const grade=acc>=95?'로봇 심판급':acc>=88?'1군 주심':acc>=78?'퓨처스 주심':acc>=65?'사회인 야구 심판':'퇴장감';
   const prev=getBest(diff),nb=acc>prev;if(nb)setBest(diff,acc);
   const by={};recs.forEach(r=>{by[r.ty]=by[r.ty]||[0,0];by[r.ty][1]++;if(r.ok)by[r.ty][0]++});
-  const rows=[['난이도',DIFF[diff].name],['맞힌 공',`${ok} / ${recs.length}`],['경계구',ed.length?`${edo} / ${ed.length}`:'-'],['평균 판정 시간',`${art}초`],
+  const rows=[['난이도',DIFF[diff].name],['맞힌 공',`${ok} / ${recs.length}`],['경계구',ed.length?`${edo} / ${ed.length}`:'-'],['평균 판정 시간',`${art}초`],['최고 구속',`${Math.max(...recs.map(r=>r.kmh))}km/h`],
     ...Object.entries(by).map(([k,v])=>[k,`${v[0]} / ${v[1]}`]),['최고 기록',`${Math.max(prev,acc)}%`+(nb?' (새 기록)':'')]];
-  $('resBox').innerHTML=`<div class="big">${acc}%</div><div class="grade">${grade}</div><div class="rows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="btn2"><button id="again" class="go">한 판 더</button><button id="toMenu">난이도 바꾸기</button></div>`;
+  $('resBox').innerHTML=`<div class="big">${acc}%</div><div class="grade">${grade}</div><div class="rows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><button id="saveImg" class="save">결과 이미지 저장</button><div class="btn2"><button id="again" class="go">한 판 더</button><button id="toMenu">난이도 바꾸기</button></div>`;
   $('res').classList.add('on');
+  last={acc,grade,ok,n:recs.length,ed:ed.length,edo,art,rows:rows.slice(1),recs:recs.slice(),diff:DIFF[diff].name};
+  $('saveImg').onclick=saveImage;
   $('again').onclick=start;$('toMenu').onclick=()=>{$('res').classList.remove('on');$('menu').classList.add('on');showBest()};
 }
-function replay(){if(st!=='card')return;$('card').classList.remove('on');st='replay';t0=performance.now()}
-$('bB').onclick=()=>judge('B');$('bS').onclick=()=>judge('S');$('start').onclick=start;$('cNext').onclick=()=>{if(st==='card')next()};$('cReplay').onclick=replay;
+/* ---------- 결과 이미지 ---------- */
+function saveImage(){
+  if(!last)return;
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  const bgr=x.createLinearGradient(0,0,0,1350);bgr.addColorStop(0,'#0b1222');bgr.addColorStop(1,'#16233f');x.fillStyle=bgr;x.fillRect(0,0,1080,1350);
+  x.fillStyle='#2b6a36';x.fillRect(0,1270,1080,80);x.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<1080;i+=120)x.fillRect(i,1270,60,80);
+  const d=new Date(),ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+  x.textBaseline='alphabetic';x.textAlign='left';
+  x.fillStyle='#eef1f7';x.font='64px "Black Han Sans",sans-serif';x.fillText('심판 게임',72,130);
+  x.fillStyle='#9aa4bb';x.font='32px "Noto Sans KR",sans-serif';x.fillText(`${last.diff} 난이도   ${ds}`,72,186);
+  x.fillStyle='#f2b01e';x.font='250px "Anton",sans-serif';x.fillText(`${last.acc}%`,64,450);
+  x.fillStyle='#eef1f7';x.font='76px "Black Han Sans",sans-serif';x.fillText(last.grade,72,560);
+  // 존 그림
+  const zx=90,zy=660,zw=380,zh=430,sx=zw/(ZH*2);
+  x.fillStyle='#0d1424';x.beginPath();if(x.roundRect)x.roundRect(zx-50,zy-60,zw+100,zh+150,24);else x.rect(zx-50,zy-60,zw+100,zh+150);x.fill();
+  x.fillStyle='rgba(255,255,255,.07)';x.fillRect(zx,zy,zw,zh);x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(zx,zy,zw,zh);
+  x.strokeStyle='rgba(255,255,255,.2)';x.lineWidth=2;for(const f of [1/3,2/3]){x.beginPath();x.moveTo(zx+zw*f,zy);x.lineTo(zx+zw*f,zy+zh);x.moveTo(zx,zy+zh*f);x.lineTo(zx+zw,zy+zh*f);x.stroke()}
+  x.save();x.beginPath();x.rect(zx-50,zy-60,zw+100,zh+110);x.clip();
+  for(const r of last.recs){const px=zx+zw/2+r.mx*sx,py=zy+zh-r.my*zh,rr=BR*sx;
+    x.globalAlpha=.9;x.fillStyle=r.ok?'#22b35e':'#e5484d';x.beginPath();x.arc(px,py,rr,0,Math.PI*2);x.fill();x.globalAlpha=1;
+    x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=2;x.stroke()}
+  x.restore();
+  x.font='28px "Noto Sans KR",sans-serif';x.textAlign='center';x.fillStyle='#22b35e';x.fillText('● 정답',zx+zw/2-90,zy+zh+72);x.fillStyle='#e5484d';x.fillText('● 오심',zx+zw/2+90,zy+zh+72);
+  // 기록 행
+  x.textAlign='left';let y=700;const rows=last.rows.filter(r=>r[0]!=='최고 기록').slice(0,10);
+  for(const [k,v] of rows){x.fillStyle='#9aa4bb';x.font='32px "Noto Sans KR",sans-serif';x.fillText(k,600,y);x.fillStyle='#eef1f7';x.font='bold 34px "Noto Sans KR",sans-serif';x.textAlign='right';x.fillText(v,1010,y);x.textAlign='left';y+=50}
+  x.fillStyle='rgba(255,255,255,.75)';x.font='30px "Noto Sans KR",sans-serif';x.textAlign='center';x.fillText('umpire-game.onrender.com',540,1322);
+  const url=c.toDataURL('image/png');$('resImg').src=url;$('dl').href=url;$('imgOv').classList.add('on');
+}
+$('imgClose').onclick=()=>$('imgOv').classList.remove('on');
+function replay(){if(st!=='card')return;$('card').classList.remove('on');st='replay';$('bN').disabled=$('bR').disabled=true;t0=performance.now()}
+$('bB').onclick=()=>judge('B');$('bS').onclick=()=>judge('S');$('start').onclick=start;$('bN').onclick=()=>{if(st==='card')next()};$('bR').onclick=replay;
+let before=null;
+$('home').onclick=()=>{
+  if($('menu').classList.contains('on')||$('quit').classList.contains('on'))return;
+  if($('res').classList.contains('on')){$('res').classList.remove('on');$('imgOv').classList.remove('on');$('menu').classList.add('on');showBest();return}
+  before={st,live:st==='live'&&!rec};st='paused';setBtns(false);$('quit').classList.add('on');
+};
+$('qNo').onclick=()=>{$('quit').classList.remove('on');if(!before)return;
+  if(before.live){st='live';t0=performance.now();caught=false;$('speed').classList.remove('on')}   // 던지던 공은 처음부터 다시
+  else if(before.st==='replay'){st='card';$('card').classList.add('on');$('bN').disabled=$('bR').disabled=false}
+  else st=before.st;before=null};
+$('qYes').onclick=()=>{$('quit').classList.remove('on');before=null;st='menu';recs=[];idx=0;hud();setBtns(false);ctrl('judge');
+  $('card').classList.remove('on');$('speed').classList.remove('on');$('ht').textContent='';$('menu').classList.add('on');showBest()};
 addEventListener('keydown',e=>{
+  if($('quit').classList.contains('on')){if(e.key==='Escape')$('qNo').click();return}
+  if(e.key==='Escape'){$('home').click();return}
   if(e.key==='ArrowLeft'||e.key==='b'||e.key==='B'){judge('B');e.preventDefault()}
   else if(e.key==='ArrowRight'||e.key==='s'||e.key==='S'){judge('S');e.preventDefault()}
   else if(e.key==='Enter'||e.key===' '){if(st==='card')next();else if($('menu').classList.contains('on'))start();e.preventDefault()}
@@ -361,7 +423,7 @@ function frame(now){
   g.setTransform(DPR,0,0,DPR,0,0);g.drawImage(bg,0,0,W,H);
   if(!cur)return;
   let el,tf,ph;
-  if(st==='replay'){tf=(now-t0)/1000*.2-.08;el=WIND+Math.max(0,tf);if(tf>cur.tC+.12){st='card';$('card').classList.add('on')}}
+  if(st==='replay'){tf=(now-t0)/1000*.2-.08;el=WIND+Math.max(0,tf);if(tf>cur.tC+.12){st='card';$('card').classList.add('on');$('bN').disabled=$('bR').disabled=false}}
   else if(st==='live'){el=(now-t0)/1000;tf=el-WIND;
     if(tf>=cur.tEnd&&!enabled&&!rec)setBtns(true);
     if(tf>=cur.tC&&!caught){caught=true;pop();$('speed').innerHTML=`${cur.kmh}<small>km/h</small>`;$('speed').classList.add('on')}}

@@ -53,6 +53,7 @@ button:disabled{opacity:.35;cursor:default}
 .diffs button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .diffs button small{font-weight:400;color:var(--mute);font-size:13px}
 .diffs button.on{border-color:var(--strike);background:#2a2412}
+.credit{margin-top:10px;font-size:11px;color:#8a93a3;text-align:center}.credit a{color:#aab3c2}
 .go{width:100%;background:var(--strike);color:#1a1200;border:0;font:400 22px/1 "Black Han Sans",sans-serif;min-height:54px}
 #best{font-size:13px;color:var(--mute);margin-top:10px;text-align:center}
 #card{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(calc(100% - 20px),520px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:none;grid-template-columns:auto minmax(0,1fr);gap:12px}
@@ -120,6 +121,7 @@ button:disabled{opacity:.35;cursor:default}
         </div>
         <button class="go" id="start">경기 시작</button>
         <div id="best"></div>
+        <div class="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경</div>
       </div>
     </div>
     <div class="ov" id="imgOv"><img id="resImg" alt="결과 이미지"><p>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="btn2"><a id="dl" download="심판게임_결과.png">이미지 받기</a><button id="imgClose">닫기</button></div></div>
@@ -497,6 +499,13 @@ const XAX3=new T3.Vector3(1,0,0);
 // 챙: 반원판. at은 테두리 점, dir 1이면 앞, -1이면 뒤
 function brim(g,mat,at,rb,out,dir,droop){const m=new T3.Mesh(new T3.CylinderGeometry(rb,rb,.7,28,1,false,dir>0?-Math.PI/2:Math.PI/2,Math.PI),mat);
   m.scale.z=out/rb;m.position.copy(at);m.position.y-=.2;m.rotation.x=dir*droop;g.add(m);return m}
+// 받은 헬멧 모델: 원본이 앞으로 60도 숙여져 있어 세운 뒤, 폭은 머리 폭에 맞추고 꼭대기는 정수리 위에 둠
+function helmetModel(P,geo,mat){const g=geo.clone();g.rotateX(-Math.PI/3);g.computeBoundingBox();const b=g.boundingBox,pa=g.attributes.position;
+  let zs=0,zn=0;for(let i=0;i<pa.count;i++)if(pa.getY(i)>b.max.y-3){zs+=pa.getZ(i);zn++}
+  const hp=headPts(P);let hx=0,top=-1e9,tz=0,tn=0;for(let i=0;i<hp.length;i+=3){hx=Math.max(hx,Math.abs(hp[i]));top=Math.max(top,hp[i+1])}
+  for(let i=0;i<hp.length;i+=3)if(hp[i+1]>top-3){tz+=hp[i+2];tn++}
+  const k=(2*hx+1.2)/(b.max.x-b.min.x);g.translate(-(b.max.x+b.min.x)/2,-b.max.y,-zs/zn);g.scale(k,k,k);g.translate(0,top+.6,tz/tn);
+  mat.side=T3.DoubleSide;const m=new T3.Mesh(g,mat);m.castShadow=true;return m}
 function onHead(P,build){const g=new T3.Group();build(g,P);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 const C3=(x,y,z)=>new T3.Vector3(x,y,z);
 function capG(g,mat,P){const sh=shell(g,headPts(P),mat,C3(0,10.5,2.5),C3(8.8,9.6,10),-.22,1.5,.2);
@@ -548,7 +557,8 @@ let PM=null,BM=null,CM=null,batStick=null,pBall=null;
 const hb=new T3.Vector3(),hm=new T3.Vector3();
 function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMiddle1||P.B.RightHand).getWorldPosition(hm);return out.copy(hb).lerp(hm,1.5)}
 function loadModels(onP){
-  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>{
+  const hl=new GLTFLoader().loadAsync('models/baseball_helmet/scene.gltf').catch(e=>{console.warn('헬멧 모델을 못 불러와 기본 헬멧으로 진행',e);return null});
+  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>hl.then(hg=>{
     PM=inst(gl,'pitch',{});
     BM=inst(gl,'bat',{});
     {const sc=gl.animations.find(a=>a.name==='swing');if(sc){const a=BM.mx.clipAction(sc);a.play();a.setEffectiveWeight(0);BM.sw=a}}   // 타격 준비 동작
@@ -560,7 +570,8 @@ function loadModels(onP){
     [BM,CM,PM].forEach(P=>P.o.traverse(c=>{if(/Hair$/.test(c.name))c.visible=false}));   // 헬멧 밖으로 머리카락이 삐져나오지 않게
     elbowGuard(BM);
     onHead(PM,(g,P)=>capG(g,mNavy,P));
-    BM.helm=onHead(BM,(g,P)=>helmetG(g,MS(0x0e4fa8,{roughness:.3,metalness:.15}),1,P));   // 타자 헬멧은 파란색
+    {let hgeo=null;if(hg)hg.scene.traverse(c=>{if(c.isMesh)hgeo=c.geometry});const hm=MS(0x0e4fa8,{roughness:.3,metalness:.15});   // 타자 헬멧은 파란색
+     BM.helm=onHead(BM,(g,P)=>hgeo?g.add(helmetModel(P,hgeo,hm)):helmetG(g,hm,1,P))}
     onHead(CM,catcherHelmet);catcherGear();
     const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv);
     const bg=new T3.CylinderGeometry(.034,.019,1,14,1);bg.translate(0,.5,0);batStick=new T3.Mesh(bg,mWood);batStick.castShadow=true;scene.add(batStick);
@@ -569,7 +580,7 @@ function loadModels(onP){
     const w=ballInHand(PM,new T3.Vector3());MD.rel=PM.o.worldToLocal(w.clone()).multiplyScalar(.01);
     [pit.grp,bat.grp,catc.grp].forEach(g=>{g.visible=false;scene.remove(g)});
     MD.ok=true;
-  });
+  }));
 }
 // 투수 위치: 축발이 투수판 위, 키와 좌우 위치는 매 공 조금씩 다름
 function placePitcher(m){const s=rnd(.97,1.06),x=rnd(-.12,.12),pz=-(RUB+.06-.2*s),r=MD.rel;

@@ -381,7 +381,7 @@ function upCatcher(mt){
 const mitt=new T3.Group();scene.add(mitt);const mHalf=[];
 {const mP=MS(0x8a4b22,{roughness:.5,side:T3.DoubleSide}),mD=MS(0x5a2d12,{roughness:.6}),mL=MS(0xe0bf93,{roughness:.7}),mS=MS(0x3d200c,{roughness:.6});
  for(const sg of [-1,1]){   // -1 엄지 쪽(x<0), 1 손가락 쪽
-  const pv=new T3.Group();pv.position.z=-.03;mitt.add(pv);const g=new T3.Group();g.position.z=.03;pv.add(g);mHalf.push([pv,sg]);
+  const pv=new T3.Group();pv.position.z=-.07;mitt.add(pv);const g=new T3.Group();g.position.z=.07;pv.add(g);   // 경첩을 맨 뒤에 둬서 닫을 때 뒤가 벌어지지 않게mHalf.push([pv,sg]);
   const cu=new T3.Mesh(new T3.SphereGeometry(1,20,14,sg<0?-Math.PI/2:Math.PI/2,Math.PI),mP);cu.scale.set(.12,.135,.06);g.add(cu);
   const rim=new T3.Mesh(new T3.TorusGeometry(1,.06,8,20,Math.PI),mD);rim.scale.set(.12,.134,.25);rim.rotation.z=-sg*Math.PI/2;g.add(rim);
   const lace=new T3.Mesh(new T3.TorusGeometry(1,.035,6,20,Math.PI),mL);lace.scale.set(.108,.122,.3);lace.position.z=-.035;lace.rotation.z=-sg*Math.PI/2;g.add(lace);
@@ -391,15 +391,17 @@ const mitt=new T3.Group();scene.add(mitt);const mHalf=[];
  const hole=blob(1,MS(0x2a1406,{roughness:.9}),[.05,.026,.02]);hole.position.set(.01,-.1,-.045);mitt.add(hole);
  mitt.traverse(o=>{if(o.isMesh)o.castShadow=true})}
 // k: 0 벌림 ~ 1 닫힘
-function mittClose(k){for(const [pv,sg] of mHalf)pv.rotation.y=-sg*(.12+.55*k)}
+function mittClose(k){for(const [pv,sg] of mHalf)pv.rotation.y=-sg*(.1+.42*k)}
 const lookM=new T3.Vector3();
 function upMitt(mt){mitt.position.copy(V(mt.x,mt.y,ZMITT));lookM.copy(V(mt.x*.4,mt.y+.15,10));mitt.lookAt(lookM);mitt.rotateZ(.18-.05*(mt.pop||0));mitt.scale.setScalar(1+.07*(mt.pop||0))}
+// 프레이밍 손목: 바깥쪽 공은 미트 끝을 존 쪽으로 비틀고, 낮은 공은 주머니를 위로, 높은 공은 아래로 돌림
+function frameWrist(mt){if(!mt.fk)return;const a=Math.min(1,Math.abs(mt.fx)/.02),b=Math.min(1,Math.abs(mt.fy)/.02);mitt.rotateZ(-Math.sign(mt.fx)*.42*a*mt.fk);mitt.rotateX(-Math.sign(mt.fy)*.3*b*mt.fk)}
 function mittAt(tf,el){
   const c=cur;let x=c.setup.x,y=c.setup.y;
   if(el<.6){const k=sm(el/.6);x=c.setup.x*k;y=.55+(c.setup.y-.55)*k}
   if(tf>c.tC-.2){const k=sm(clamp((tf-(c.tC-.2))/.2,0,1));x=x+(c.catchP.x-x)*k;y=y+(c.catchP.y-y)*k}
-  let pop=0;if(tf>c.tC){const k=sm(clamp((tf-c.tC)/.15,0,1));x+=c.frame.x*k;y+=c.frame.y*k;pop=Math.exp(-(tf-c.tC)*18)}
-  return{x,y,pop};
+  let pop=0,fk=0;if(tf>c.tC){fk=sm(clamp((tf-c.tC-.03)/.14,0,1));x+=c.frame.x*fk;y+=c.frame.y*fk;pop=Math.exp(-(tf-c.tC)*18)}   // 받고 0.03초 버틴 뒤 0.14초 동안 존 쪽으로 끌고 그 자리에 멈춤
+  return{x,y,pop,fk,fx:c.frame.x,fy:c.frame.y};
 }
 // 공: 실밥 무늬를 입힌 구, 구종에 따라 회전축이 다름
 const seamTex=ctex(256,128,(x,w,h)=>{x.fillStyle='#f5f3ec';x.fillRect(0,0,w,h);x.strokeStyle='#c43a32';x.lineWidth=3;
@@ -421,11 +423,47 @@ const MD={ok:false,rel:null};
 function boneMap(o){const m={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!m[k])m[k]=c}});return m}
 function inst(gl,clipName,tint){
   const o=skClone(gl.scene);
-  o.traverse(c=>{if(c.isSkinnedMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false;const m=c.material.clone(),k=c.name.replace(/^Ch\d+_/,'');if(tint[k]!==undefined)m.color.setHex(tint[k]);m.roughness=.82;m.metalness=0;c.material=m}});
+  o.traverse(c=>{if(c.isSkinnedMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false;const m=c.material.clone(),k=c.name.replace(/^Ch\d+_/,'');if(tint[k]!==undefined)m.color.setHex(tint[k]);if(c.geometry.attributes.color)m.vertexColors=true;m.roughness=.82;m.metalness=0;c.material=m}});
   scene.add(o);const mx=new T3.AnimationMixer(o),clip=gl.animations.find(a=>a.name===clipName),ac=mx.clipAction(clip);
   ac.play();
   return{o,mx,ac,clip,B:boneMap(o)};
 }
+// 목둘레 정리: 몸 메시는 옷 아래가 잘려 있어 목 끝자락(밝은 띠)이 드러남 → 그 띠를 어두운 언더셔츠 깃으로 칠함 (모든 선수가 같은 형상을 씀)
+// 잘린 끝은 앞이 낮고(약 148.8cm) 뒤가 높은(약 152.5cm) 비스듬한 고리라, 앞뒤 위치에 따라 끝 높이를 정함
+function tidyNeck(root){let body;root.traverse(c=>{if(c.isSkinnedMesh&&/Body$/.test(c.name))body=c});if(!body)return;
+  const bp=body.geometry.attributes.position,col=new Float32Array(bp.count*3).fill(1),us=[.11,.13,.23];
+  let zf=0,yf=999,zb=0,yb=999;for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);if(Math.abs(x)>2.5||y<140||y>160)continue;   // 목 가운데 줄의 앞, 뒤 가장 낮은 점
+    if(z>2&&y<yf){yf=y;zf=z}if(z<-2&&y<yb){yb=y;zb=z}}
+  const zc=(zf+zb)/2,edge=z=>yf+(z-zf)*(yb-yf)/(zb-zf);
+  for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);if(Math.hypot(x,z-zc)>9.5||y>158)continue;if(y<edge(z)+5.2-2.6*clamp((z-1)/(zf-1),0,1))col.set(us,i*3)}
+  body.geometry.setAttribute("color",new T3.BufferAttribute(col,3))}
+// 바지: 허리 벨트(어두운 띠)와 무릎 아래 스타킹 색을 정점 색으로
+function pantsColors(root){root.traverse(c=>{if(!c.isSkinnedMesh||!/Pants$/.test(c.name))return;const P=c.geometry.attributes.position,col=new Float32Array(P.count*3),sock=[.16,.2,.36];
+  for(let i=0;i<P.count;i++){const y=P.getY(i);let r=1,g=1,b=1;
+    if(y>98.2){r=g=b=.13}else if(y<40){[r,g,b]=sock}else if(y<44){const k=(y-40)/4;r=sock[0]+(1-sock[0])*k;g=sock[1]+(1-sock[1])*k;b=sock[2]+(1-sock[2])*k}
+    col.set([r,g,b],i*3)}
+  c.geometry.setAttribute('color',new T3.BufferAttribute(col,3))})}
+// 상의 앞판 좌우 조각의 위치(cm)→UV 1차 근사. 앞판 그림(단추줄, 번호)을 몸 기준 좌표로 그리기 위해
+let JFIT=null;
+function jerseyFit(geo){if(JFIT)return JFIT;const P=geo.attributes.position,U=geo.attributes.uv;geo.computeBoundingBox();const bb=geo.boundingBox,cz=(bb.min.z+bb.max.z)/2;
+  const fit=sel=>{const A=[0,0,0,0,0,0,0,0,0],bu=[0,0,0],bv=[0,0,0];let n=0;
+    for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(!sel(x,y,z))continue;n++;const f=[x,y,1];for(let a=0;a<3;a++){bu[a]+=f[a]*U.getX(i);bv[a]+=f[a]*U.getY(i);for(let b=0;b<3;b++)A[a*3+b]+=f[a]*f[b]}}
+    if(n<20)return null;const M=new T3.Matrix3().set(...A).invert(),u=new T3.Vector3(...bu).applyMatrix3(M),v=new T3.Vector3(...bv).applyMatrix3(M);return[u.x,u.y,u.z,v.x,v.y,v.z]};
+  const top=bb.max.y;JFIT={R:fit((x,y,z)=>z>cz+3&&x>.5&&x<12&&y>top-50&&y<top-12),L:fit((x,y,z)=>z>cz+3&&x<-.5&&x>-12&&y>top-50&&y<top-12),top};return JFIT}
+// 유니폼 그리기: 원래 무늬에 바탕색을 곱하고, 앞 단추줄, 단추, 가슴 번호를 얹음 (x+는 입은 사람의 왼쪽)
+function dressJersey(P,base,trim,num){P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Hoodie$/.test(c.name))return;const m=c.material,src=P.srcMap||(P.srcMap=m.map);if(!src||!src.image)return;
+  const F=jerseyFit(c.geometry);if(!F.R||!F.L)return;const im=src.image,W=im.width,H=im.height;
+  const cv=P.jc||(P.jc=document.createElement('canvas'));cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle='#'+base.toString(16).padStart(6,'0');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
+  const tc='#'+trim.toString(16).padStart(6,'0'),top=F.top;
+  for(const [f,x0,x1] of [[F.R,0,14],[F.L,-14,0]]){x.save();x.setTransform(W*f[0],H*f[3],W*f[1],H*f[4],W*f[2],H*f[5]);x.beginPath();x.rect(x0,top-60,x1-x0,60);x.clip();
+    x.strokeStyle=tc;x.lineWidth=.45;x.beginPath();x.moveTo(-1.7,top-9);x.lineTo(-1.7,top-58);x.moveTo(1.7,top-9);x.lineTo(1.7,top-58);x.stroke();   // 단추줄 테두리
+    x.fillStyle='rgba(0,0,0,.18)';x.fillRect(-1.7,top-58,3.4,49);
+    x.fillStyle=tc;for(let y=top-13;y>top-56;y-=8.5){x.beginPath();x.arc(.9,y,.5,0,Math.PI*2);x.fill()}   // 단추
+    x.lineWidth=.9;x.beginPath();for(let a=0;a<=20;a++){const t=a/20,xx=-6+12*t,yy=top-6.5-Math.sin(t*Math.PI)*3.2;a?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();   // 목둘레 테
+    x.translate(7.2,top-24);x.scale(.1,-.1);x.font='900 80px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='rgba(0,0,0,.35)';x.strokeText(String(num),0,0);x.fillText(String(num),0,0);   // 가슴 번호
+    x.restore()}
+  if(!P.jt){P.jt=new T3.CanvasTexture(cv);P.jt.flipY=src.flipY;P.jt.encoding=src.encoding;P.jt.wrapS=src.wrapS;P.jt.wrapT=src.wrapT;m.map=P.jt;m.color.setHex(0xffffff);m.needsUpdate=true}else P.jt.needsUpdate=true})}
 // 머리 뼈에 모자, 헬멧을 붙임 (뼈 단위가 cm라 100배)
 function onHead(P,build,yk=.55){const g=new T3.Group();build(g);g.scale.setScalar(100);const ht=(P.B.HeadTop_End?P.B.HeadTop_End.position.length():18)/100;g.position.set(0,ht*yk*100,ht*.06*100);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 function capG(g,mat){const cr=new T3.Mesh(new T3.SphereGeometry(.1,22,11,0,Math.PI*2,0,Math.PI/2),mat);cr.scale.set(1,.95,1.05);g.add(cr);
@@ -473,10 +511,12 @@ const hb=new T3.Vector3(),hm=new T3.Vector3();
 function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMiddle1||P.B.RightHand).getWorldPosition(hm);return out.copy(hb).lerp(hm,1.5)}
 function loadModels(onP){
   return new GLTFLoader().loadAsync('models/adam.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>{
-    PM=inst(gl,'pitch',{Hoodie:0xf6f6f8,Pants:0xf0f0f2});
-    BM=inst(gl,'bat',{Hoodie:0x34436e,Pants:0xbfc5cf});
+    tidyNeck(gl.scene);pantsColors(gl.scene);
+    PM=inst(gl,'pitch',{Hoodie:0xf6f6f8,Pants:0xf0f0f2,Sneakers:0x1f1f22});
+    BM=inst(gl,'bat',{Hoodie:0x34436e,Pants:0xbfc5cf,Sneakers:0x1f1f22});
     fetch('models/swing.json').then(r=>r.json()).then(j=>{const a=BM.mx.clipAction(T3.AnimationClip.parse(j));a.play();a.setEffectiveWeight(0);BM.sw=a}).catch(()=>{});   // 타격 준비 동작(없으면 서 있는 동작만)
     CM=inst(gl,'catch',{Hoodie:0x272f3f,Pants:0x353c4b,Sneakers:0x222222});
+    dressJersey(PM,0xf6f6f8,0x22305a,1+Math.floor(R()*60));
     onHead(PM,g=>capG(g,mNavy));
     BM.helm=onHead(BM,g=>helmetG(g,mHel,1),.4);
     onHead(CM,catcherHelmet,.42);catcherGear();
@@ -509,6 +549,7 @@ function across(B,sd,out){B[sd+'HandIndex1'].getWorldPosition(out);B[sd+'HandPin
 const SW0=1.05,SWH=1.2;
 function swW(el){if(st==='menu')return 0;const t1=el-(WIND-SW0);if(t1<=0)return 0;return clamp(t1/.25,0,1)*(1-sm(clamp((el-WIND-cur.tC-.4)/.6,0,1)))}
 function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,w=BM.sw?swW(el):0;
+  if(BM.who!==cur){BM.who=cur;dressJersey(BM,0x34436e,0xf2f2f2,1+Math.floor(cur.h*1000)%99)}   // 타석마다 가슴 번호 바꿈
   if(BM.pose)BM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK를 지우고 동작 값으로
   else BM.pose=BIK.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);
   BM.o.position.set(-dir*.76,0,-(.18+.06*ld));BM.o.rotation.y=Math.PI;BM.o.scale.setScalar(.01*s);
@@ -529,7 +570,7 @@ function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,
   BM.o.scale.set(.01*s*dir,.01*s,.01*s);BM.o.updateMatrixWorld(true);
   BM.o.localToWorld(bBase);BM.o.localToWorld(bTip);setLimb(batStick,bBase,bTip)}
 const fL=new T3.Vector3(),fR=new T3.Vector3(),wT=new T3.Vector3();
-const IKB=['Hips','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftShoulder','LeftArm','LeftForeArm','LeftHand'],hG=new T3.Vector3();
+const ZAX=new T3.Vector3(0,0,1),IKB=['Hips','Spine1','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftShoulder','LeftArm','LeftForeArm','LeftHand'],hG=new T3.Vector3();
 // 포수: 동작 재생 후 다리, 왼팔을 IK로 맞춤. 손이 미트에 못 닿으면 몸을 그만큼 옮겨 다시 맞춤
 function upCatcherM(now,mt){const s=.86,B=CM.B,t=(now/1000)%CM.clip.duration;
   if(!CM.pose){CM.pose=IKB.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);CM.off=new T3.Vector3()}
@@ -542,6 +583,7 @@ function upCatcherM(now,mt){const s=.86,B=CM.B,t=(now/1000)%CM.clip.duration;
     B.LeftFoot.getWorldPosition(fL);B.RightFoot.getWorldPosition(fR);
     B.Hips.position.y-=10;B.Hips.updateMatrixWorld(true);   // 매번 동작 값에서 10cm만 낮춤
     ik2(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,fL);ik2(B.RightUpLeg,B.RightLeg,B.RightFoot,fR);
+    if(mt.fk){rotW(B.Spine1,tq.setFromAxisAngle(ZAX,-mt.fx*4*mt.fk));B.Hips.position.y+=mt.fy*50*mt.fk;B.Hips.updateMatrixWorld(true)}   // 프레이밍 때 상체가 미트 쪽으로 따라 기움
     ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT);B.LeftHand.scale.setScalar(.35);B.LeftHand.updateMatrixWorld(true);   // 손은 미트 안에 들어간 것으로 보이게 작게
     B.LeftHand.getWorldPosition(hG);hG.subVectors(wT,hG);hG.y=0;
     if(hG.length()<.015){CM.off.multiplyScalar(.98);break}
@@ -707,7 +749,7 @@ function frame(now){
   else{el=WIND+cur.tC+.5;tf=cur.tC+.5}
   ph=phOf(el*1.22/WIND);const ld=st==='live'||st==='replay'?clamp((tf+.25)/.45,0,1):1,mt=mittAt(tf,el);
   if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld,el);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}
-  upMitt(mt);mittClose(st==='menu'?0:sm(clamp((tf-cur.tC)/.06,0,1)));   // 공이 닿는 순간 0.06초 동안 닫음
+  upMitt(mt);frameWrist(mt);mittClose(st==='menu'?0:sm(clamp((tf-cur.tC)/.06,0,1)));   // 공이 닿는 순간 0.06초 동안 닫음
   upBall(tf,st==='live');
   renderer.render(scene,cam3);
   // 2D 덧그림: 존, 느린 화면 궤적, 통과 지점, 헬 마스크

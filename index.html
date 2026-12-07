@@ -395,7 +395,11 @@ const mitt=new T3.Group();scene.add(mitt);const mHalf=[];
 // k: 0 벌림 ~ 1 닫힘
 function mittClose(k){for(const [pv,sg] of mHalf)pv.rotation.y=-sg*(.1+.42*k)}
 const lookM=new T3.Vector3();
-function upMitt(mt){mitt.position.copy(V(mt.x,mt.y,ZMITT));lookM.copy(V(mt.x*.4,mt.y+.15,10));mitt.lookAt(lookM);mitt.rotateZ(.18-.05*(mt.pop||0));mitt.scale.setScalar(1+.07*(mt.pop||0))}
+// 미트 손가락을 주심 화면 기준 오른쪽(1시~2시 반)으로 눕히는 각도. 낮을수록, 백핸드 쪽(+x)일수록 더 눕힘. 뒤집지 않음
+// (각도 부호는 주심 카메라에 투영해 시계 방향으로 재서 확인함: 양수가 오른쪽)
+function mittRoll(x,y){const r=y>=1?.5:y>=.7?.5+(1-y)/.3*.4:.9+(.7-y)/.25*.35;return clamp(r+x*1.0,.15,1.5)}
+function upMitt(mt){const pp=mt.pop||0;mitt.position.copy(V(mt.x,mt.y,ZMITT-.03*pp));lookM.copy(V(mt.x*.4,mt.y+.15-clamp((.6-mt.y)*4,0,.8),10));mitt.lookAt(lookM);
+  if(CM&&CM.glv)mitt.rotateZ(mittRoll(mt.x,mt.y));else{mitt.rotateZ(.18-.05*pp);mitt.scale.setScalar(1+.07*pp)}}
 // 프레이밍 손목: 바깥쪽 공은 미트 끝을 존 쪽으로 비틀고, 낮은 공은 주머니를 위로, 높은 공은 아래로 돌림
 function frameWrist(mt){if(!mt.fk)return;const a=Math.min(1,Math.abs(mt.fx)/.02),b=Math.min(1,Math.abs(mt.fy)/.02);mitt.rotateZ(-Math.sign(mt.fx)*.42*a*mt.fk);mitt.rotateX(-Math.sign(mt.fy)*.3*b*mt.fk)}
 function mittAt(tf,el){
@@ -415,7 +419,7 @@ const spinAx=new T3.Vector3();
 function upBall(t,ghost){
   const on=t>=0&&t<cur.tC;ballM.visible=on;
   ghosts.forEach((m,k)=>{m.visible=on&&ghost;if(m.visible){const o=cur.pos(Math.max(0,t-(k+1)*.004));m.position.set(o.x,o.y,-o.z)}});
-  if(!on){if(t>=cur.tC&&st!=='menu'){ballM.visible=true;mitt.updateMatrixWorld(true);mitt.localToWorld(ballM.position.set(0,0,.035))}return}   /* 받은 공은 미트 주머니에 */
+  if(!on){if(t>=cur.tC&&st!=='menu'){ballM.visible=true;const gm=CM&&CM.glv||mitt;gm.updateMatrixWorld(true);gm.localToWorld(ballM.position.set(0,0,gm===mitt?.035:-.012))}return}   /* 받은 공은 미트 주머니에 */
   const b=cur.pos(t),sp=SPIN[cur.ty.name]||SPIN.직구;ballM.position.set(b.x,b.y,-b.z);
   spinAx.set(sp[0],sp[1]*(cur.hand==='R'?1:-1),sp[2]).normalize();ballM.quaternion.setFromAxisAngle(spinAx,t*sp[3]);
 }
@@ -511,6 +515,19 @@ const PGLV={pos:[0,9,0],rx:0,ry:Math.PI};
 function gloveModel(gl,mat,h,ry){const o=skClone(gl.scene);o.updateMatrixWorld(true);const bb=new T3.Box3().setFromObject(o),ct=bb.getCenter(new T3.Vector3());
   o.traverse(c=>{if(c.isMesh){c.material=mat;c.castShadow=true}});o.position.copy(ct).multiplyScalar(-1);
   const g=new T3.Group(),w=new T3.Group();w.add(o);w.scale.setScalar(h/(bb.max.y-bb.min.y));w.rotation.y=ry;g.add(w);return g}
+// 포수 미트를 왼손 뼈에 붙임. mitt 그룹은 미트가 있어야 할 자리와 각도(목표)로만 쓰고, 손을 그 자리로 뻗은 뒤 손목을 그 각도로 돌림
+// 손 기준 축: 손가락 쪽이 미트 +y, 엄지 쪽이 미트 -x, 손바닥이 미트 +z(투수 쪽).
+// 미트가 C자로 굽어 상자 가운데는 빈 곳이라, 잰 표면 깊이로 기준을 다시 잡음: POCK은 상자 가운데 기준 공이 들어앉는 자리(주머니 가죽이 z -6.5cm),
+// 미트 기준점을 이 자리로 옮기고 MW(손목)는 그 기준으로 가죽 뒤 손 넣는 공간에 둠
+const POCK=new T3.Vector3(-.03,.02,-.028),MW=new T3.Vector3(.02,-.10,-.03);
+function catcherGlove(g){const B=CM.B,f=B.LeftHandMiddle1.position.clone().normalize(),t=B.LeftHandThumb1.position.clone();
+  const sd=t.sub(f.clone().multiplyScalar(t.dot(f))).normalize(),X=sd.negate(),Z=new T3.Vector3().crossVectors(X,f);
+  const A=new T3.Matrix4().makeBasis(X,f,Z),qA=new T3.Quaternion().setFromRotationMatrix(A),k=.01*.86;
+  g.quaternion.copy(qA);g.scale.setScalar(1/k);g.position.copy(MW).negate().applyQuaternion(qA).divideScalar(k);
+  g.children[0].position.copy(POCK).negate();
+  {const bd=new T3.Mesh(new T3.CylinderGeometry(.043,.047,.04,24,1,true),MS(0x26262a,{roughness:.6,side:T3.DoubleSide}));bd.scale.z=.8;bd.position.copy(MW).add(new T3.Vector3(0,.012,.005));bd.castShadow=true;g.add(bd)}   // 손목 밴드: 팔뚝과 미트 입구 경계를 덮음
+  B.LeftHand.add(g);CM.glv=g;CM.qi=qA.clone().invert();
+  ['Thumb1','Index1','Middle1','Ring1','Pinky1'].forEach(n=>{const b=B['LeftHand'+n];if(b)b.scale.setScalar(.55)})}   // 손가락이 미트 밖으로 삐져나오지 않게 손가락만 줄임
 function onHead(P,build){const g=new T3.Group();build(g,P);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 const C3=(x,y,z)=>new T3.Vector3(x,y,z);
 function capG(g,mat,P){const sh=shell(g,headPts(P),mat,C3(0,10.5,2.5),C3(8.8,9.6,10),-.22,1.5,.2);
@@ -579,7 +596,7 @@ function loadModels(onP){
     {let hgeo=null;if(hg)hg.scene.traverse(c=>{if(c.isMesh)hgeo=c.geometry});const hm=MS(0x0e4fa8,{roughness:.3,metalness:.15});   // 타자 헬멧은 파란색
      BM.helm=onHead(BM,(g,P)=>hgeo?g.add(helmetModel(P,hgeo,hm)):helmetG(g,hm,1,P))}
     onHead(CM,catcherHelmet);catcherGear();
-    if(mg){mitt.children.forEach(c=>c.visible=false);mitt.add(gloveModel(mg,MS(0x18181a,{roughness:.45}),.29,Math.PI));   // 포수: 검정
+    if(mg){mitt.children.forEach(c=>c.visible=false);catcherGlove(gloveModel(mg,MS(0x18181a,{roughness:.45}),.29,Math.PI));   // 포수: 검정, 왼손 뼈에 붙임
       const pg=gloveModel(mg,MS(0x4a2812,{roughness:.55}),27,PGLV.ry);pg.position.set(...PGLV.pos);pg.rotation.x=PGLV.rx;PM.B.LeftHand.add(pg)}   // 투수: 진한 갈색, 손 뼈 단위가 cm
     else{const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv)}
     const bg=new T3.CylinderGeometry(.034,.019,1,14,1);bg.translate(0,.5,0);batStick=new T3.Mesh(bg,mWood);batStick.castShadow=true;scene.add(batStick);
@@ -633,22 +650,44 @@ function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,
 const fL=new T3.Vector3(),fR=new T3.Vector3(),wT=new T3.Vector3();
 const ZAX=new T3.Vector3(0,0,1),IKB=['Hips','Spine1','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftShoulder','LeftArm','LeftForeArm','LeftHand'],hG=new T3.Vector3();
 // 포수: 동작 재생 후 다리, 왼팔을 IK로 맞춤. 손이 미트에 못 닿으면 몸을 그만큼 옮겨 다시 맞춤
+// 포수 자세표: 공 도착 높이(행: 1.0, 0.7, 0.45m)와 좌우(열: 미트 쪽 -0.22, 가운데, 백핸드 쪽 +0.22)마다
+// hip 엉덩이를 더 낮추는 양(cm), back 몸을 뒤로 물리는 양(m, 낮은 공에서 미트가 무릎에 묻히지 않게), side 상체 좌우 기울기(양수면 미트 쪽으로), fwd 앞뒤 기울기(음수면 투수 쪽으로 숙임), pole 팔꿈치가 향하는 방향(x, y)
+// 칸 사이는 주변 칸 값을 섞고, 손과 미트는 IK로 마지막 위치를 맞춤
+const CPT={ys:[1,.7,.45],xs:[-.22,0,.22],
+  hip:[[0,0,0],[3,3,4],[8,9,10]],back:[[0,0,0],[0,0,.02],[.04,.05,.07]],side:[[.10,0,-.12],[.12,0,-.14],[.14,0,-.16]],fwd:[[.04,.04,.04],[-.04,-.04,-.04],[-.14,-.14,-.14]],
+  pole:[[[-1,-.4],[-.7,-.5],[-.3,-.7]],[[-1,-.6],[-.6,-.8],[-.2,-1]],[[-.9,-.8],[-.5,-1],[-.1,-1]]]};
+function cpt(t,x,y,k){const fy=clamp((CPT.ys[0]-y)/(CPT.ys[0]-CPT.ys[1]),0,2),fx=clamp((x-CPT.xs[0])/(CPT.xs[1]-CPT.xs[0]),0,2),r=Math.min(1,Math.floor(fy)),c=Math.min(1,Math.floor(fx)),u=fy-r,v=fx-c;
+  const g=(i,j)=>k==null?t[i][j]:t[i][j][k];return (g(r,c)*(1-v)+g(r,c+1)*v)*(1-u)+(g(r+1,c)*(1-v)+g(r+1,c+1)*v)*u}
+const sA=new T3.Vector3(),eA=new T3.Vector3(),wA=new T3.Vector3(),plA=new T3.Vector3(),cuA=new T3.Vector3(),axA=new T3.Vector3(),XAX=new T3.Vector3(1,0,0);
+// 손 위치는 그대로 두고 어깨-손목 축으로 위팔을 돌려 팔꿈치를 원하는 방향으로
+function elbowPole(B,px,py){B.LeftArm.getWorldPosition(sA);B.LeftForeArm.getWorldPosition(eA);B.LeftHand.getWorldPosition(wA);
+  axA.subVectors(wA,sA).normalize();cuA.subVectors(eA,sA);cuA.addScaledVector(axA,-cuA.dot(axA));plA.set(px,py,0);plA.addScaledVector(axA,-plA.dot(axA));
+  if(cuA.lengthSq()<1e-8||plA.lengthSq()<1e-8)return;cuA.normalize();plA.normalize();let an=Math.acos(clamp(cuA.dot(plA),-1,1));if(tax.crossVectors(cuA,plA).dot(axA)<0)an=-an;
+  rotW(B.LeftArm,tq.setFromAxisAngle(axA,an))}
+const WLIM=35*Math.PI/180,qD=new T3.Quaternion(),qG=new T3.Quaternion(),qF=new T3.Quaternion(),q0=new T3.Quaternion(),yD=new T3.Vector3(),dF=new T3.Vector3(),mP=new T3.Vector3(),YAX=new T3.Vector3(0,1,0);
+function wristLimit(B){B.LeftForeArm.getWorldPosition(eA);B.LeftHand.getWorldPosition(wA);dF.subVectors(wA,eA).normalize();yD.copy(YAX).applyQuaternion(qD);
+  const an=Math.acos(clamp(yD.dot(dF),-1,1));qG.copy(qD);if(an>WLIM){qF.setFromUnitVectors(yD,dF);q0.identity().slerp(qF,(an-WLIM)/an);qG.premultiply(q0)}return an}
 function upCatcherM(now,mt){const s=.86,B=CM.B,t=(now/1000)%CM.clip.duration;
   if(!CM.pose){CM.pose=IKB.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);CM.off=new T3.Vector3()}
-  wT.set(mt.x+.02,mt.y-.1,-(ZMITT-.07));
+  if(CM.glv){mitt.updateMatrixWorld(true);mitt.localToWorld(wT.copy(MW))}else wT.set(mt.x+.02,mt.y-.1,-(ZMITT-.07));
   for(let pass=0;pass<2;pass++){
     if(CM.pose.done)CM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK 결과를 지우고 동작 값으로 되돌림
-    CM.o.position.set(.02+mt.x*.35+CM.off.x,0,.78+CM.off.z);CM.o.rotation.y=Math.PI;CM.o.scale.setScalar(.01*s);
+    CM.o.position.set(.02+mt.x*.2+CM.off.x,0,.78+CM.off.z+(CM.glv?cpt(CPT.back,mt.x,mt.y):0));CM.o.rotation.y=Math.PI;CM.o.scale.setScalar(.01*s);
     CM.mx.setTime(t);CM.o.updateMatrixWorld(true);
     CM.pose.forEach(([b,q,p])=>{q.copy(b.quaternion);p.copy(b.position)});CM.pose.done=true;
     B.LeftFoot.getWorldPosition(fL);B.RightFoot.getWorldPosition(fR);
-    B.Hips.position.y-=10;B.Hips.updateMatrixWorld(true);   // 매번 동작 값에서 10cm만 낮춤
+    B.Hips.position.y-=10+(CM.glv?cpt(CPT.hip,mt.x,mt.y):0);B.Hips.updateMatrixWorld(true);   // 동작 값에서 10cm 낮추고, 낮은 공은 자세표만큼 더
     ik2(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,fL);ik2(B.RightUpLeg,B.RightLeg,B.RightFoot,fR);
     if(mt.fk){rotW(B.Spine1,tq.setFromAxisAngle(ZAX,-mt.fx*4*mt.fk));B.Hips.position.y+=mt.fy*50*mt.fk;B.Hips.updateMatrixWorld(true)}   // 프레이밍 때 상체가 미트 쪽으로 따라 기움
-    ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT);B.LeftHand.scale.setScalar(.35);B.LeftHand.updateMatrixWorld(true);   // 손은 미트 안에 들어간 것으로 보이게 작게
+    if(CM.glv){rotW(B.Spine1,tq.setFromAxisAngle(ZAX,cpt(CPT.side,mt.x,mt.y)));rotW(B.Spine1,tq.setFromAxisAngle(XAX,cpt(CPT.fwd,mt.x,mt.y)))}   // 상체를 공 쪽으로 기울이고 낮은 공은 숙임
+    if(CM.glv){mitt.getWorldQuaternion(qD);mitt.getWorldPosition(mP);qG.copy(qD);
+      for(let it=0;it<6;it++){wT.copy(MW).applyQuaternion(qG).add(mP);ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT);elbowPole(B,cpt(CPT.pole,mt.x,mt.y,0),cpt(CPT.pole,mt.x,mt.y,1));CM.wb=wristLimit(B)}
+      tq2.copy(qG).multiply(CM.qi);B.LeftHand.parent.getWorldQuaternion(tq);B.LeftHand.quaternion.copy(tq.invert().multiply(tq2))}   // 미트가 붙은 손을 꺾임 제한한 각도로
+    else{ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT);B.LeftHand.scale.setScalar(.35)}   // 기본 미트일 땐 손을 작게 해 미트 안에 든 것처럼
+    B.LeftHand.updateMatrixWorld(true);
     B.LeftHand.getWorldPosition(hG);hG.subVectors(wT,hG);hG.y=0;
     if(hG.length()<.015){CM.off.multiplyScalar(.98);break}
-    CM.off.add(hG).clampLength(0,.5);
+    CM.off.add(hG).clampLength(0,CM.glv?.08:.5);   // 팔이 안 닿을 때 몸을 옮기는 양은 8cm까지
   }}
 function drawZone(al){
   const c=cur;g.strokeStyle=`rgba(255,255,255,${al})`;g.fillStyle=`rgba(255,255,255,${al*.15})`;g.lineWidth=1.5;
@@ -809,8 +848,8 @@ function frame(now){
     if(tf>=cur.tC&&!caught){caught=true;pop();$('speed').innerHTML=`${cur.kmh}<small>km/h</small>`;$('speed').classList.add('on')}}
   else{el=WIND+cur.tC+.5;tf=cur.tC+.5}
   ph=phOf(el*1.22/WIND);const ld=st==='live'||st==='replay'?clamp((tf+.25)/.45,0,1):1,mt=mittAt(tf,el);
-  if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld,el);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}
-  upMitt(mt);frameWrist(mt);mittClose(st==='menu'?0:sm(clamp((tf-cur.tC)/.06,0,1)));   // 공이 닿는 순간 0.06초 동안 닫음
+  upMitt(mt);frameWrist(mt);
+  if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld,el);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}mittClose(st==='menu'?0:sm(clamp((tf-cur.tC)/.06,0,1)));   // 공이 닿는 순간 0.06초 동안 닫음
   upBall(tf,st==='live');
   renderer.render(scene,cam3);
   // 2D 덧그림: 존, 느린 화면 궤적, 통과 지점, 헬 마스크

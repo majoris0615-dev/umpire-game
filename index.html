@@ -377,17 +377,21 @@ function upCatcher(mt){
   J[8]=w;J[7]=[(s[0]+w[0])/2-.09,(s[1]+w[1])/2-.07,(s[2]+w[2])/2-.02];
   catc.update(J,V(0,1.4,RUB));
 }
-// 포수 미트: 둥근 쿠션, 테두리, 끈, 엄지 불룩한 부분; 주심은 손등 쪽(끈, 손목 밴드)을 봄
-const mitt=new T3.Group();scene.add(mitt);
-{const mP=MS(0x8a4b22,{roughness:.5}),mD=MS(0x5a2d12,{roughness:.6}),mL=MS(0xe0bf93,{roughness:.7}),mS=MS(0x3d200c,{roughness:.6});
- mitt.add(blob(1,mP,[.12,.135,.06]));
- const th=blob(1,MS(0x7a401b,{roughness:.5}),[.045,.075,.045]);th.position.set(-.1,.01,-.005);th.rotation.z=.25;mitt.add(th);
- const rim=new T3.Mesh(new T3.TorusGeometry(1,.06,8,40),mD);rim.scale.set(.12,.134,.25);mitt.add(rim);
- const lace=new T3.Mesh(new T3.TorusGeometry(1,.035,6,40),mL);lace.scale.set(.108,.122,.3);lace.position.z=-.035;mitt.add(lace);
+// 포수 미트: 엄지 쪽과 손가락 쪽 두 쪽이 뒤쪽 경첩으로 접힘(공을 받으면 닫힘). 주심은 손등 쪽(끈, 손목 밴드)을 봄
+const mitt=new T3.Group();scene.add(mitt);const mHalf=[];
+{const mP=MS(0x8a4b22,{roughness:.5,side:T3.DoubleSide}),mD=MS(0x5a2d12,{roughness:.6}),mL=MS(0xe0bf93,{roughness:.7}),mS=MS(0x3d200c,{roughness:.6});
+ for(const sg of [-1,1]){   // -1 엄지 쪽(x<0), 1 손가락 쪽
+  const pv=new T3.Group();pv.position.z=-.03;mitt.add(pv);const g=new T3.Group();g.position.z=.03;pv.add(g);mHalf.push([pv,sg]);
+  const cu=new T3.Mesh(new T3.SphereGeometry(1,20,14,sg<0?-Math.PI/2:Math.PI/2,Math.PI),mP);cu.scale.set(.12,.135,.06);g.add(cu);
+  const rim=new T3.Mesh(new T3.TorusGeometry(1,.06,8,20,Math.PI),mD);rim.scale.set(.12,.134,.25);rim.rotation.z=-sg*Math.PI/2;g.add(rim);
+  const lace=new T3.Mesh(new T3.TorusGeometry(1,.035,6,20,Math.PI),mL);lace.scale.set(.108,.122,.3);lace.position.z=-.035;lace.rotation.z=-sg*Math.PI/2;g.add(lace);
+  if(sg<0){const th=blob(1,MS(0x7a401b,{roughness:.5}),[.045,.075,.045]);th.position.set(-.1,.01,-.005);th.rotation.z=.25;g.add(th)}
+  else{const pt=blob(1,MS(0xd8d2c4,{roughness:.6}),[.03,.012,.006]);pt.position.set(.035,0,-.059);g.add(pt)}}
  const sw=new T3.Mesh(new T3.BoxGeometry(.13,.028,.02),mS);sw.position.set(0,-.06,-.055);mitt.add(sw);
  const hole=blob(1,MS(0x2a1406,{roughness:.9}),[.05,.026,.02]);hole.position.set(.01,-.1,-.045);mitt.add(hole);
- const pt=blob(1,MS(0xd8d2c4,{roughness:.6}),[.03,.012,.006]);pt.position.set(.035,0,-.059);mitt.add(pt);
  mitt.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+// k: 0 벌림 ~ 1 닫힘
+function mittClose(k){for(const [pv,sg] of mHalf)pv.rotation.y=-sg*(.12+.55*k)}
 const lookM=new T3.Vector3();
 function upMitt(mt){mitt.position.copy(V(mt.x,mt.y,ZMITT));lookM.copy(V(mt.x*.4,mt.y+.15,10));mitt.lookAt(lookM);mitt.rotateZ(.18-.05*(mt.pop||0));mitt.scale.setScalar(1+.07*(mt.pop||0))}
 function mittAt(tf,el){
@@ -407,7 +411,8 @@ const spinAx=new T3.Vector3();
 function upBall(t,ghost){
   const on=t>=0&&t<cur.tC;ballM.visible=on;
   ghosts.forEach((m,k)=>{m.visible=on&&ghost;if(m.visible){const o=cur.pos(Math.max(0,t-(k+1)*.004));m.position.set(o.x,o.y,-o.z)}});
-  if(!on)return;const b=cur.pos(t),sp=SPIN[cur.ty.name]||SPIN.직구;ballM.position.set(b.x,b.y,-b.z);
+  if(!on){if(t>=cur.tC&&st!=='menu'){ballM.visible=true;mitt.updateMatrixWorld(true);mitt.localToWorld(ballM.position.set(0,0,.035))}return}   /* 받은 공은 미트 주머니에 */
+  const b=cur.pos(t),sp=SPIN[cur.ty.name]||SPIN.직구;ballM.position.set(b.x,b.y,-b.z);
   spinAx.set(sp[0],sp[1]*(cur.hand==='R'?1:-1),sp[2]).normalize();ballM.quaternion.setFromAxisAngle(spinAx,t*sp[3]);
 }
 /* ---------- Mixamo 선수 모델 (models/adam.glb: 몸 하나 + 동작 pitch, bat, catch) ---------- */
@@ -494,6 +499,11 @@ const bTip=new T3.Vector3(),bBase=new T3.Vector3(),bL=new T3.Vector3(),BDIR=new 
 const BIK=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],pR=new T3.Vector3(),pL=new T3.Vector3(),wr=new T3.Vector3(),gL=new T3.Vector3(),hT=new T3.Vector3();
 // 손바닥 위치: 손목에서 가운뎃손가락 쪽으로 70%
 function palm(B,sd,out){B[sd+'Hand'].getWorldPosition(out);(B[sd+'HandMiddle1']||B[sd+'Hand']).getWorldPosition(wr);return out.lerp(wr,.7)}
+const bD=new T3.Vector3(),aV=new T3.Vector3(),cW=new T3.Vector3(),gq=new T3.Vector3();
+// 주먹 구멍 가운데: 손바닥과 가운뎃손가락 둘째, 셋째 마디의 평균
+function grip(B,sd,out){palm(B,sd,out);B[sd+'HandMiddle2'].getWorldPosition(gq);out.add(gq);B[sd+'HandMiddle3'].getWorldPosition(gq);return out.add(gq).divideScalar(3)}
+// 주먹의 배트 방향: 새끼손가락 뿌리에서 검지 뿌리 쪽
+function across(B,sd,out){B[sd+'HandIndex1'].getWorldPosition(out);B[sd+'HandPinky1'].getWorldPosition(gq);return out.sub(gq)}
 // 타자: 배트 선을 먼저 정하고 두 손바닥이 그 선 위에 오도록 팔을 맞춤. 좌타는 계산 뒤 좌우만 뒤집음
 // 타격 준비 동작 비중: 공 놓기 1.05초 전에 시작해 공이 날아오는 중에 앞발을 딛고, 공이 들어오고 0.4초 뒤부터 서 있는 동작으로 돌아감
 const SW0=1.05,SWH=1.2;
@@ -506,13 +516,16 @@ function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,
   if(BM.sw){BM.sw.time=clamp(el-(WIND-SW0),0,SWH);BM.sw.setEffectiveWeight(w)}
   BM.mx.update(0);BM.o.updateMatrixWorld(true);
   BM.pose.forEach(([b,q,p])=>{q.copy(b.quaternion);p.copy(b.position)});
-  palm(B,'Right',pR);palm(B,'Left',pL);gL.copy(pR).add(pL).multiplyScalar(.5);BM.o.worldToLocal(gL);
-  const rTop=BM.o.worldToLocal(pR.clone()).dot(BDIR)>=BM.o.worldToLocal(pL.clone()).dot(BDIR);   // 배트 끝 쪽에 있는 손이 위 손
+  // 배트 방향은 동작 속 주먹 방향(검지 쪽에서 새끼 쪽의 반대, 두 손 평균). 두 주먹을 붙이고 주먹 구멍으로 배트가 지나가게 함
+  across(B,'Right',bD);across(B,'Left',aV);bD.add(aV).normalize();
+  grip(B,'Right',pR);grip(B,'Left',pL);cW.copy(pR).add(pL).multiplyScalar(.5);
+  const rTop=pR.dot(bD)>=pL.dot(bD);   // 배트 끝 쪽에 있는 손이 위 손
   for(const sd of ['Right','Left']){const top=(sd==='Right')===rTop;
-    hT.copy(gL).addScaledVector(BDIR,top?4.5:-4.5);BM.o.localToWorld(hT);
-    palm(B,sd,wr);B[sd+'Hand'].getWorldPosition(bL);hT.sub(wr.sub(bL));   // 손바닥이 아니라 손목을 옮기므로 그 차이만큼 뺌
-    ik2(B[sd+'Arm'],B[sd+'ForeArm'],B[sd+'Hand'],hT)}
-  bBase.copy(gL).addScaledVector(BDIR,-9);bTip.copy(gL).addScaledVector(BDIR,84);
+    hT.copy(cW).addScaledVector(bD,(top?.045:-.045)*s);grip(B,sd,wr);B[sd+'Hand'].getWorldPosition(bL);hT.sub(wr.sub(bL));   // 손목을 옮기므로 주먹 구멍과의 차이만큼 뺌
+    ik2(B[sd+'Arm'],B[sd+'ForeArm'],B[sd+'Hand'],hT);
+    across(B,sd,aV);rotW(B[sd+'Hand'],tq.setFromUnitVectors(aV.normalize(),bD))}   // 팔을 옮기며 틀어진 주먹 방향을 배트에 다시 맞춤
+  grip(B,'Right',pR);grip(B,'Left',pL);cW.copy(pR).add(pL).multiplyScalar(.5);
+  bBase.copy(cW).addScaledVector(bD,-.095*s);bTip.copy(cW).addScaledVector(bD,.78*s);BM.o.worldToLocal(bBase);BM.o.worldToLocal(bTip);
   BM.o.scale.set(.01*s*dir,.01*s,.01*s);BM.o.updateMatrixWorld(true);
   BM.o.localToWorld(bBase);BM.o.localToWorld(bTip);setLimb(batStick,bBase,bTip)}
 const fL=new T3.Vector3(),fR=new T3.Vector3(),wT=new T3.Vector3();
@@ -694,7 +707,7 @@ function frame(now){
   else{el=WIND+cur.tC+.5;tf=cur.tC+.5}
   ph=phOf(el*1.22/WIND);const ld=st==='live'||st==='replay'?clamp((tf+.25)/.45,0,1):1,mt=mittAt(tf,el);
   if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld,el);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}
-  upMitt(mt);
+  upMitt(mt);mittClose(st==='menu'?0:sm(clamp((tf-cur.tC)/.06,0,1)));   // 공이 닿는 순간 0.06초 동안 닫음
   upBall(tf,st==='live');
   renderer.render(scene,cam3);
   // 2D 덧그림: 존, 느린 화면 궤적, 통과 지점, 헬 마스크

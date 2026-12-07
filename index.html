@@ -420,10 +420,10 @@ function inst(gl,clipName,tint){
   return{o,mx,ac,clip,B:boneMap(o)};
 }
 // 머리 뼈에 모자, 헬멧을 붙임 (뼈 단위가 cm라 100배)
-function onHead(P,build){const g=new T3.Group();build(g);g.scale.setScalar(100);const ht=(P.B.HeadTop_End?P.B.HeadTop_End.position.length():18)/100;g.position.set(0,ht*.55*100,ht*.06*100);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
+function onHead(P,build,yk=.55){const g=new T3.Group();build(g);g.scale.setScalar(100);const ht=(P.B.HeadTop_End?P.B.HeadTop_End.position.length():18)/100;g.position.set(0,ht*yk*100,ht*.06*100);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 function capG(g,mat){const cr=new T3.Mesh(new T3.SphereGeometry(.1,22,11,0,Math.PI*2,0,Math.PI/2),mat);cr.scale.set(1,.95,1.05);g.add(cr);
   const br=new T3.Mesh(new T3.CylinderGeometry(.078,.078,.008,20,1,false,-Math.PI/2,Math.PI),mat);br.position.set(0,.004,.07);br.rotation.x=.1;g.add(br)}
-function helmetG(g,mat,flapSide){const cr=new T3.Mesh(new T3.SphereGeometry(.118,24,12,0,Math.PI*2,0,Math.PI*.62),mat);cr.position.y=-.01;g.add(cr);
+function helmetG(g,mat,flapSide){const cr=new T3.Mesh(new T3.SphereGeometry(.112,24,12,0,Math.PI*2,0,Math.PI*.64),mat);cr.position.y=-.01;g.add(cr);
   const br=new T3.Mesh(new T3.CylinderGeometry(.065,.065,.01,20,1,false,-Math.PI/2,Math.PI),mat);br.position.set(0,-.006,.1);br.rotation.x=.1;g.add(br);
   const fl=blob(1,mat,[.03,.06,.055]);fl.position.set(flapSide*.1,-.07,.02);g.add(fl)}
 const P3B={},tq=new T3.Quaternion(),tq2=new T3.Quaternion(),ta=new T3.Vector3(),tb=new T3.Vector3(),tc3=new T3.Vector3(),tt=new T3.Vector3(),tv1=new T3.Vector3(),tv2=new T3.Vector3(),tax=new T3.Vector3();
@@ -438,6 +438,29 @@ function ik2(a,b,c,target){
   tax.crossVectors(tv1,tv2);if(tax.lengthSq()<1e-12)tax.set(1,0,0);tax.normalize();rotW(b,tq.setFromAxisAngle(tax,want-now));
   c.getWorldPosition(tc3);tv1.subVectors(tc3,ta).normalize();tv2.subVectors(tt,ta).normalize();rotW(a,tq.setFromUnitVectors(tv1,tv2));
 }
+// 포수 헬멧: 거꾸로 쓴 헬멧(챙이 뒤로) + 앞 마스크 + 뒤로 두른 끈
+function catcherHelmet(g){const cr=new T3.Mesh(new T3.SphereGeometry(.112,24,12,0,Math.PI*2,0,Math.PI*.6),mHel);cr.position.y=-.01;g.add(cr);
+  const br=new T3.Mesh(new T3.CylinderGeometry(.07,.07,.01,20,1,false,Math.PI/2,Math.PI),mHel);br.position.set(0,-.012,-.1);br.rotation.x=-.12;g.add(br);
+  const mk=MS(0x22262c,{roughness:.45,metalness:.5}),pad=MS(0x16181c,{roughness:.9});
+  const bar=(w,x,y,rz)=>{const m=new T3.Mesh(new T3.CylinderGeometry(.006,.006,w,6),mk);m.position.set(x,y,.118);m.rotation.z=rz;g.add(m)};
+  [.0,-.045,-.09].forEach(y=>bar(.17,0,y,Math.PI/2));[-.035,.035].forEach(x=>bar(.13,x,-.05,0));
+  [-.035,-.085].forEach(y=>{const st=new T3.Mesh(new T3.TorusGeometry(.118,.006,5,24,Math.PI),pad);st.position.y=y;st.rotation.x=Math.PI/2;g.add(st)})}
+// 포수 장비: 가슴 보호대, 정강이 보호대. 지금 자세에서 월드 기준으로 만들고 뼈에 붙임
+function catcherGear(){const B=CM.B,f=new T3.Vector3(0,0,-1),mG=MS(0x2b3445,{roughness:.55}),mStrap=MS(0x15171b,{roughness:.9});
+  CM.o.position.set(.02,0,.78);CM.o.rotation.y=Math.PI;CM.o.scale.setScalar(.0086);CM.mx.setTime(0);CM.o.updateMatrixWorld(true);
+  const wp=b=>b.getWorldPosition(new T3.Vector3()),M4=new T3.Matrix4();
+  const place=(mesh,bone,pos,yDir)=>{const Y=yDir.clone().normalize();let Z=f.clone().addScaledVector(Y,-f.dot(Y));if(Z.lengthSq()<1e-4)Z.set(0,1,0).addScaledVector(Y,-Y.y);Z.normalize();const X=new T3.Vector3().crossVectors(Y,Z);
+    mesh.quaternion.setFromRotationMatrix(M4.makeBasis(X,Y,Z));mesh.position.copy(pos);scene.add(mesh);mesh.updateMatrixWorld(true);bone.attach(mesh);mesh.castShadow=true;return mesh};
+  // 가슴 보호대
+  const s0=wp(B.Spine),nk=wp(B.Neck),up=nk.clone().sub(s0),len=up.length(),mid=s0.clone().add(nk).multiplyScalar(.5);
+  const plate=new T3.Mesh(new T3.BoxGeometry(.24,len*.9,.03),mG);place(plate,B.Spine2,mid.clone().addScaledVector(f,.12),up);
+  // 정강이 보호대: 앞과 옆을 감싸는 껍데기 + 무릎 덮개 + 종아리 끈 둘
+  for(const sd of ['Left','Right']){const k=wp(B[sd+'Leg']),a=wp(B[sd+'Foot']),dv=a.clone().sub(k),L=dv.length();
+    const sh=new T3.Mesh(new T3.CylinderGeometry(.062,.055,L*.95,14,1,true,-Math.PI*.72,Math.PI*1.44),mG);sh.material.side=T3.DoubleSide;
+    place(sh,B[sd+'Leg'],k.clone().addScaledVector(dv,.5),dv.clone().negate());
+    const kc=new T3.Mesh(new T3.SphereGeometry(.07,14,8,0,Math.PI*2,0,Math.PI/2),mG);place(kc,B[sd+'Leg'],k.clone().addScaledVector(f,.02),f.clone().addScaledVector(dv.clone().normalize(),-.3));
+    for(const t of [.3,.75]){const sp=new T3.Mesh(new T3.TorusGeometry(.058,.007,5,16),mStrap);sp.rotation.x=Math.PI/2;const gp=new T3.Group();gp.add(sp);place(gp,B[sd+'Leg'],k.clone().addScaledVector(dv,t),dv.clone().negate())}}
+}
 let PM=null,BM=null,CM=null,batStick=null,pBall=null;
 const hb=new T3.Vector3(),hm=new T3.Vector3();
 function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMiddle1||P.B.RightHand).getWorldPosition(hm);return out.copy(hb).lerp(hm,1.5)}
@@ -447,8 +470,8 @@ function loadModels(onP){
     BM=inst(gl,'bat',{Hoodie:0x34436e,Pants:0xbfc5cf});
     CM=inst(gl,'catch',{Hoodie:0x272f3f,Pants:0x353c4b,Sneakers:0x222222});
     onHead(PM,g=>capG(g,mNavy));
-    BM.helm=onHead(BM,g=>helmetG(g,mHel,1));
-    onHead(CM,g=>{const h=blob(1,mCH,[.125,.13,.13]);g.add(h);const cg=new T3.Mesh(new T3.TorusGeometry(.1,.008,6,20,Math.PI),MS(0x9aa0aa,{roughness:.4,metalness:.6}));cg.position.set(0,-.07,.1);cg.rotation.set(0,0,Math.PI);g.add(cg)});
+    BM.helm=onHead(BM,g=>helmetG(g,mHel,1),.4);
+    onHead(CM,catcherHelmet,.42);catcherGear();
     const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv);
     const bg=new T3.CylinderGeometry(.034,.019,1,14,1);bg.translate(0,.5,0);batStick=new T3.Mesh(bg,mWood);batStick.castShadow=true;scene.add(batStick);
     // 공 놓는 순간의 손끝 위치를 모델 기준(미터)으로 기록
@@ -472,13 +495,24 @@ function upBatterM(now,ld){const dir=cur.side==='R'?1:-1,s=cur.h/1.78;
   bL.copy(bBase);BM.o.worldToLocal(bL);bL.addScaledVector(BDIR,84);bTip.copy(bL);BM.o.localToWorld(bTip);
   tv1.subVectors(bTip,bBase);bBase.addScaledVector(tv1,-.1);setLimb(batStick,bBase,bTip)}
 const fL=new T3.Vector3(),fR=new T3.Vector3(),wT=new T3.Vector3();
-function upCatcherM(now,mt){const s=.86;CM.o.position.set(.02,0,.78);CM.o.rotation.y=Math.PI;CM.o.scale.setScalar(.01*s);
-  CM.mx.setTime((now/1000)%CM.clip.duration);CM.o.updateMatrixWorld(true);
-  const B=CM.B;B.LeftFoot.getWorldPosition(fL);B.RightFoot.getWorldPosition(fR);
-  if(!CM.hipI)CM.hipI=CM.clip.tracks.find(t=>/Hips\.position$/.test(t.name)).createInterpolant();
-  B.Hips.position.y=CM.hipI.evaluate((now/1000)%CM.clip.duration)[1]-10;B.Hips.updateMatrixWorld(true);   // 동작 값 기준으로 10cm만 낮춤(누적 방지)
-  ik2(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,fL);ik2(B.RightUpLeg,B.RightLeg,B.RightFoot,fR);
-  wT.set(mt.x+.02,mt.y-.1,-(ZMITT-.07));ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT)}
+const IKB=['Hips','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftShoulder','LeftArm','LeftForeArm','LeftHand'],hG=new T3.Vector3();
+// 포수: 동작 재생 후 다리, 왼팔을 IK로 맞춤. 손이 미트에 못 닿으면 몸을 그만큼 옮겨 다시 맞춤
+function upCatcherM(now,mt){const s=.86,B=CM.B,t=(now/1000)%CM.clip.duration;
+  if(!CM.pose){CM.pose=IKB.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);CM.off=new T3.Vector3()}
+  wT.set(mt.x+.02,mt.y-.1,-(ZMITT-.07));
+  for(let pass=0;pass<2;pass++){
+    if(CM.pose.done)CM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK 결과를 지우고 동작 값으로 되돌림
+    CM.o.position.set(.02+mt.x*.35+CM.off.x,0,.78+CM.off.z);CM.o.rotation.y=Math.PI;CM.o.scale.setScalar(.01*s);
+    CM.mx.setTime(t);CM.o.updateMatrixWorld(true);
+    CM.pose.forEach(([b,q,p])=>{q.copy(b.quaternion);p.copy(b.position)});CM.pose.done=true;
+    B.LeftFoot.getWorldPosition(fL);B.RightFoot.getWorldPosition(fR);
+    B.Hips.position.y-=10;B.Hips.updateMatrixWorld(true);   // 매번 동작 값에서 10cm만 낮춤
+    ik2(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,fL);ik2(B.RightUpLeg,B.RightLeg,B.RightFoot,fR);
+    ik2(B.LeftArm,B.LeftForeArm,B.LeftHand,wT);B.LeftHand.scale.setScalar(.35);B.LeftHand.updateMatrixWorld(true);   // 손은 미트 안에 들어간 것으로 보이게 작게
+    B.LeftHand.getWorldPosition(hG);hG.subVectors(wT,hG);hG.y=0;
+    if(hG.length()<.015){CM.off.multiplyScalar(.98);break}
+    CM.off.add(hG).clampLength(0,.5);
+  }}
 function drawZone(al){
   const c=cur;g.strokeStyle=`rgba(255,255,255,${al})`;g.fillStyle=`rgba(255,255,255,${al*.15})`;g.lineWidth=1.5;
   const box=z=>[[-ZH,c.zb,z],[ZH,c.zb,z],[ZH,c.zt,z],[-ZH,c.zt,z]];

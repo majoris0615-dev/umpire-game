@@ -417,7 +417,7 @@ function upBall(t,ghost){
   const b=cur.pos(t),sp=SPIN[cur.ty.name]||SPIN.직구;ballM.position.set(b.x,b.y,-b.z);
   spinAx.set(sp[0],sp[1]*(cur.hand==='R'?1:-1),sp[2]).normalize();ballM.quaternion.setFromAxisAngle(spinAx,t*sp[3]);
 }
-/* ---------- Mixamo 선수 모델 (models/adam.glb: 몸 하나 + 동작 pitch, bat, catch) ---------- */
+/* ---------- Mixamo 선수 모델 (models/lewis.glb: 몸 하나 + 동작 pitch, bat, catch, swing) ---------- */
 // TR: 투구 동작에서 공이 손을 떠나는 시각(초). 게임의 WIND와 같아야 함
 const MD={ok:false,rel:null};
 function boneMap(o){const m={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!m[k])m[k]=c}});return m}
@@ -428,42 +428,58 @@ function inst(gl,clipName,tint){
   ac.play();
   return{o,mx,ac,clip,B:boneMap(o)};
 }
-// 목둘레 정리: 몸 메시는 옷 아래가 잘려 있어 목 끝자락(밝은 띠)이 드러남 → 그 띠를 어두운 언더셔츠 깃으로 칠함 (모든 선수가 같은 형상을 씀)
-// 잘린 끝은 앞이 낮고(약 148.8cm) 뒤가 높은(약 152.5cm) 비스듬한 고리라, 앞뒤 위치에 따라 끝 높이를 정함
-function tidyNeck(root){let body;root.traverse(c=>{if(c.isSkinnedMesh&&/Body$/.test(c.name))body=c});if(!body)return;
-  const bp=body.geometry.attributes.position,col=new Float32Array(bp.count*3).fill(1),us=[.11,.13,.23];
-  let zf=0,yf=999,zb=0,yb=999;for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);if(Math.abs(x)>2.5||y<140||y>160)continue;   // 목 가운데 줄의 앞, 뒤 가장 낮은 점
-    if(z>2&&y<yf){yf=y;zf=z}if(z<-2&&y<yb){yb=y;zb=z}}
-  const zc=(zf+zb)/2,edge=z=>yf+(z-zf)*(yb-yf)/(zb-zf);
-  for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);if(Math.hypot(x,z-zc)>9.5||y>158)continue;if(y<edge(z)+5.2-2.6*clamp((z-1)/(zf-1),0,1))col.set(us,i*3)}
-  body.geometry.setAttribute("color",new T3.BufferAttribute(col,3))}
-// 바지: 허리 벨트(어두운 띠)와 무릎 아래 스타킹 색을 정점 색으로
-function pantsColors(root){root.traverse(c=>{if(!c.isSkinnedMesh||!/Pants$/.test(c.name))return;const P=c.geometry.attributes.position,col=new Float32Array(P.count*3),sock=[.16,.2,.36];
-  for(let i=0;i<P.count;i++){const y=P.getY(i);let r=1,g=1,b=1;
-    if(y>98.2){r=g=b=.13}else if(y<40){[r,g,b]=sock}else if(y<44){const k=(y-40)/4;r=sock[0]+(1-sock[0])*k;g=sock[1]+(1-sock[1])*k;b=sock[2]+(1-sock[2])*k}
-    col.set([r,g,b],i*3)}
-  c.geometry.setAttribute('color',new T3.BufferAttribute(col,3))})}
-// 상의 앞판 좌우 조각의 위치(cm)→UV 1차 근사. 앞판 그림(단추줄, 번호)을 몸 기준 좌표로 그리기 위해
-let JFIT=null;
-function jerseyFit(geo){if(JFIT)return JFIT;const P=geo.attributes.position,U=geo.attributes.uv;geo.computeBoundingBox();const bb=geo.boundingBox,cz=(bb.min.z+bb.max.z)/2;
+// 유니폼 칠하기: Lewis는 몸과 옷이 한 장의 텍스처라, 삼각형마다 위치(cm)와 원래 색으로 셔츠, 바지, 스타킹, 벨트, 손(장갑)을 가려 그 부분만 새 색으로 칠함
+// 원래 옷의 밝기 변화(주름)는 남기고 색만 바꿈. 셔츠 가장자리(목둘레, 소매 끝)와 단추줄에 테두리, 가슴에 번호 (x+는 입은 사람의 왼쪽)
+// 좌타자는 모델을 좌우로 뒤집어 쓰므로 번호만 뒤집어 그린 텍스처를 따로 만듦
+function paintKit(P,o){P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Body$/.test(c.name))return;const m=c.material,src=m.map;if(!src||!src.image)return;
+  const im=src.image,W=Math.min(o.size||1024,im.width),H=W,g=c.geometry,Pp=g.attributes.position,U=g.attributes.uv,I=g.index;
+  const sm=document.createElement('canvas');sm.width=sm.height=256;const sx=sm.getContext('2d');sx.drawImage(im,0,0,256,256);const sd=sx.getImageData(0,0,256,256).data;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(im,0,0,W,H);
+  const mk=document.createElement('canvas');mk.width=W;mk.height=H;const mx2=mk.getContext('2d');   // 빨강 셔츠, 초록 바지, 파랑 스타킹, 노랑 벨트, 자홍 장갑
+  const uv=i=>[U.getX(i)*W,U.getY(i)*H],tri=(a,b,d,col)=>{mx2.fillStyle=mx2.strokeStyle=col;mx2.lineWidth=2.5;mx2.beginPath();mx2.moveTo(...uv(a));mx2.lineTo(...uv(b));mx2.lineTo(...uv(d));mx2.closePath();mx2.fill();mx2.stroke()};
+  const kind=new Int8Array(I.count/3).fill(-1),edges=new Map();
+  for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),d=I.getX(t+2),y=(Pp.getY(a)+Pp.getY(b)+Pp.getY(d))/3,ax=Math.abs(Pp.getX(a)+Pp.getX(b)+Pp.getX(d))/3;
+    const u=(U.getX(a)+U.getX(b)+U.getX(d))/3,v=(U.getY(a)+U.getY(b)+U.getY(d))/3,k=(Math.min(255,Math.max(0,v*256|0))*256+Math.min(255,Math.max(0,u*256|0)))*4,r=sd[k],gg=sd[k+1],bb=sd[k+2];
+    let q=-1;
+    if(y>97&&bb>r+12&&gg>r+8)q=0;   // 셔츠(원래 청록색)
+    else if(y>91&&y<104&&ax<26&&r>bb+14&&r>=gg)q=3;   // 벨트(원래 갈색)
+    else if(y>9&&y<100&&ax<30)q=y<42?2:1;   // 바지, 무릎 아래는 스타킹
+    else if(o.glove&&ax>69)q=4;   // 손(T자세에서 몸 바깥쪽 끝)
+    kind[t/3]=q;if(q>=0)tri(a,b,d,['#f00','#0f0','#00f','#ff0','#f0f'][q]);
+    for(const [e1,e2] of [[a,b],[b,d],[d,a]]){const key=e1<e2?e1+'_'+e2:e2+'_'+e1;const l=edges.get(key);if(l)l.push(t/3);else edges.set(key,[t/3])}}
+  const id=x.getImageData(0,0,W,H),px=id.data,mp=mx2.getImageData(0,0,W,H).data,sum=new Float64Array(10),lum=i=>.3*px[i]+.59*px[i+1]+.11*px[i+2];
+  const ch=i=>mp[i]>128?(mp[i+1]>128?3:mp[i+2]>128?4:0):mp[i+1]>128?1:mp[i+2]>128?2:-1;
+  for(let i=0;i<px.length;i+=4){const q=ch(i);if(q>=0){sum[q*2]+=lum(i);sum[q*2+1]++}}
+  const hex=h=>[(h>>16&255),(h>>8&255),(h&255)],cols=[o.shirt,o.pants,o.sock,o.belt??0x222222,o.glove??0xffffff].map(hex),mean=[0,1,2,3,4].map(q=>sum[q*2]/(sum[q*2+1]||1)||1),amt=[.75,.5,.5,.5,.6];
+  for(let i=0;i<px.length;i+=4){const q=ch(i);if(q<0||(q===3&&o.belt===undefined)||(q===4&&!o.glove))continue;const L=1+(lum(i)/mean[q]-1)*amt[q],cc=cols[q];px[i]=Math.min(255,cc[0]*L);px[i+1]=Math.min(255,cc[1]*L);px[i+2]=Math.min(255,cc[2]*L)}
+  x.putImageData(id,0,0);
+  // 앞판 위치→UV 1차 근사(좌우 조각 따로)
   const fit=sel=>{const A=[0,0,0,0,0,0,0,0,0],bu=[0,0,0],bv=[0,0,0];let n=0;
-    for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(!sel(x,y,z))continue;n++;const f=[x,y,1];for(let a=0;a<3;a++){bu[a]+=f[a]*U.getX(i);bv[a]+=f[a]*U.getY(i);for(let b=0;b<3;b++)A[a*3+b]+=f[a]*f[b]}}
-    if(n<20)return null;const M=new T3.Matrix3().set(...A).invert(),u=new T3.Vector3(...bu).applyMatrix3(M),v=new T3.Vector3(...bv).applyMatrix3(M);return[u.x,u.y,u.z,v.x,v.y,v.z]};
-  const top=bb.max.y;JFIT={R:fit((x,y,z)=>z>cz+3&&x>.5&&x<12&&y>top-50&&y<top-12),L:fit((x,y,z)=>z>cz+3&&x<-.5&&x>-12&&y>top-50&&y<top-12),top};return JFIT}
-// 유니폼 그리기: 원래 무늬에 바탕색을 곱하고, 앞 단추줄, 단추, 가슴 번호를 얹음 (x+는 입은 사람의 왼쪽)
-function dressJersey(P,base,trim,num){P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Hoodie$/.test(c.name))return;const m=c.material,src=P.srcMap||(P.srcMap=m.map);if(!src||!src.image)return;
-  const F=jerseyFit(c.geometry);if(!F.R||!F.L)return;const im=src.image,W=im.width,H=im.height;
-  const cv=P.jc||(P.jc=document.createElement('canvas'));cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle='#'+base.toString(16).padStart(6,'0');x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
-  const tc='#'+trim.toString(16).padStart(6,'0'),top=F.top;
-  for(const [f,x0,x1] of [[F.R,0,14],[F.L,-14,0]]){x.save();x.setTransform(W*f[0],H*f[3],W*f[1],H*f[4],W*f[2],H*f[5]);x.beginPath();x.rect(x0,top-60,x1-x0,60);x.clip();
-    x.strokeStyle=tc;x.lineWidth=.45;x.beginPath();x.moveTo(-1.7,top-9);x.lineTo(-1.7,top-58);x.moveTo(1.7,top-9);x.lineTo(1.7,top-58);x.stroke();   // 단추줄 테두리
-    x.fillStyle='rgba(0,0,0,.18)';x.fillRect(-1.7,top-58,3.4,49);
-    x.fillStyle=tc;for(let y=top-13;y>top-56;y-=8.5){x.beginPath();x.arc(.9,y,.5,0,Math.PI*2);x.fill()}   // 단추
-    x.lineWidth=.9;x.beginPath();for(let a=0;a<=20;a++){const t=a/20,xx=-6+12*t,yy=top-6.5-Math.sin(t*Math.PI)*3.2;a?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();   // 목둘레 테
-    x.translate(7.2,top-24);x.scale(.1,-.1);x.font='900 80px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='rgba(0,0,0,.35)';x.strokeText(String(num),0,0);x.fillText(String(num),0,0);   // 가슴 번호
-    x.restore()}
-  if(!P.jt){P.jt=new T3.CanvasTexture(cv);P.jt.flipY=src.flipY;P.jt.encoding=src.encoding;P.jt.wrapS=src.wrapS;P.jt.wrapT=src.wrapT;m.map=P.jt;m.color.setHex(0xffffff);m.needsUpdate=true}else P.jt.needsUpdate=true})}
+    for(let i=0;i<Pp.count;i++){const X=Pp.getX(i),Y=Pp.getY(i),Z=Pp.getZ(i);if(!sel(X,Y,Z))continue;n++;const f=[X,Y,1];for(let a2=0;a2<3;a2++){bu[a2]+=f[a2]*U.getX(i);bv[a2]+=f[a2]*U.getY(i);for(let b2=0;b2<3;b2++)A[a2*3+b2]+=f[a2]*f[b2]}}
+    if(n<20)return null;const M=new T3.Matrix3().set(...A).invert(),fu=new T3.Vector3(...bu).applyMatrix3(M),fv=new T3.Vector3(...bv).applyMatrix3(M);return[W*fu.x,H*fv.x,W*fu.y,H*fv.y,W*fu.z,H*fv.z]};
+  const FL=fit((X,Y,Z)=>X<-1.5&&X>-12&&Y>108&&Y<138&&Z>6),FR=fit((X,Y,Z)=>X>1.5&&X<12&&Y>108&&Y<138&&Z>6);
+  // 테두리: 셔츠와 셔츠 아닌 삼각형이 맞닿은 변(목둘레, 소매 끝) + 단추줄 양옆. 셔츠 안쪽에만 남김
+  if(o.pipe!==undefined){const pc=document.createElement('canvas');pc.width=W;pc.height=H;const p2=pc.getContext('2d'),pcol='#'+o.pipe.toString(16).padStart(6,'0');
+    const ppc=FL?Math.hypot(FL[0],FL[1]):10;p2.strokeStyle=pcol;p2.lineWidth=ppc*1.6;p2.lineCap='round';p2.beginPath();
+    for(const [key,ts] of edges){if(ts.length!==2)continue;const k0=kind[ts[0]],k1=kind[ts[1]];if((k0===0)===(k1===0))continue;if((k0===0?k1:k0)===1||(k0===0?k1:k0)===3)continue;   // 바지, 벨트와 닿는 허리는 뺌
+      const [e1,e2]=key.split('_').map(Number);p2.moveTo(...uv(e1));p2.lineTo(...uv(e2))}
+    p2.stroke();
+    for(const F of [FL,FR]){if(!F)continue;p2.save();p2.setTransform(...F);p2.strokeStyle=pcol;p2.lineWidth=.55;p2.beginPath();p2.moveTo(-2,141);p2.lineTo(-2,99);p2.moveTo(2,141);p2.lineTo(2,99);p2.stroke();p2.restore()}
+    p2.globalCompositeOperation='destination-in';const sh=document.createElement('canvas');sh.width=W;sh.height=H;const s2=sh.getContext('2d'),sid=s2.createImageData(W,H);
+    for(let i=0;i<mp.length;i+=4)if(ch(i)===0)sid.data[i+3]=255;s2.putImageData(sid,0,0);p2.drawImage(sh,0,0);x.drawImage(pc,0,0)}
+  const mkTex=cnv=>{const t=new T3.CanvasTexture(cnv);t.flipY=src.flipY;t.encoding=src.encoding;t.wrapS=src.wrapS;t.wrapT=src.wrapT;t.anisotropy=4;return t};
+  const withNum=flip=>{const c2=document.createElement('canvas');c2.width=W;c2.height=H;const y2=c2.getContext('2d');y2.drawImage(cv,0,0);
+    if(o.num&&FL){y2.save();y2.setTransform(...FL);y2.beginPath();y2.rect(-12,104,10,38);y2.clip();y2.translate(-7,119);y2.scale(flip?-.09:.09,-.09);
+      y2.font='900 80px "Arial Black",Arial,sans-serif';y2.textAlign='center';y2.textBaseline='middle';y2.lineWidth=8;y2.strokeStyle=o.numEdge||'rgba(0,0,0,.3)';y2.fillStyle=o.numCol;y2.strokeText(String(o.num),0,0);y2.fillText(String(o.num),0,0);y2.restore()}
+    return mkTex(c2)};
+  P.kitMat=m;P.texR=withNum(false);P.texL=o.mirror?withNum(true):P.texR;m.map=P.texR;m.needsUpdate=true})}
+// 팔꿈치 보호대: 앞팔(우타자 기준 왼팔) 팔꿈치를 감싸는 검은 보호대. 지금 자세에서 월드 기준으로 만들고 아래팔 뼈에 붙임
+function elbowGuard(P){const B=P.B;P.o.position.set(0,0,0);P.o.rotation.set(0,0,0);P.o.scale.setScalar(.01);P.mx.setTime(0);P.o.updateMatrixWorld(true);
+  const e=B.LeftForeArm.getWorldPosition(new T3.Vector3()),w=B.LeftHand.getWorldPosition(new T3.Vector3()),d=w.clone().sub(e).normalize(),mt=MS(0x17191e,{roughness:.35,metalness:.1});
+  const g=new T3.Group();const sl=new T3.Mesh(new T3.CylinderGeometry(.047,.043,.13,16),mt);sl.position.y=.045;g.add(sl);
+  const cap=new T3.Mesh(new T3.SphereGeometry(.052,16,10),mt);cap.scale.set(1,.8,1);cap.position.y=-.01;g.add(cap);
+  const st=new T3.Mesh(new T3.TorusGeometry(.046,.006,5,16),MS(0x0c4da2,{roughness:.5}));st.rotation.x=Math.PI/2;st.position.y=.1;g.add(st);
+  g.quaternion.setFromUnitVectors(new T3.Vector3(0,1,0),d);g.position.copy(e);scene.add(g);g.updateMatrixWorld(true);B.LeftForeArm.attach(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true})}
 // 머리 뼈에 모자, 헬멧을 붙임 (뼈 단위가 cm라 100배)
 function onHead(P,build,yk=.55){const g=new T3.Group();build(g);g.scale.setScalar(100);const ht=(P.B.HeadTop_End?P.B.HeadTop_End.position.length():18)/100;g.position.set(0,ht*yk*100,ht*.06*100);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 function capG(g,mat){const cr=new T3.Mesh(new T3.SphereGeometry(.1,22,11,0,Math.PI*2,0,Math.PI/2),mat);cr.scale.set(1,.95,1.05);g.add(cr);
@@ -510,15 +526,19 @@ let PM=null,BM=null,CM=null,batStick=null,pBall=null;
 const hb=new T3.Vector3(),hm=new T3.Vector3();
 function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMiddle1||P.B.RightHand).getWorldPosition(hm);return out.copy(hb).lerp(hm,1.5)}
 function loadModels(onP){
-  return new GLTFLoader().loadAsync('models/adam.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>{
-    tidyNeck(gl.scene);pantsColors(gl.scene);
-    PM=inst(gl,'pitch',{Hoodie:0xf6f6f8,Pants:0xf0f0f2,Sneakers:0x1f1f22});
-    BM=inst(gl,'bat',{Hoodie:0x34436e,Pants:0xbfc5cf,Sneakers:0x1f1f22});
-    fetch('models/swing.json').then(r=>r.json()).then(j=>{const a=BM.mx.clipAction(T3.AnimationClip.parse(j));a.play();a.setEffectiveWeight(0);BM.sw=a}).catch(()=>{});   // 타격 준비 동작(없으면 서 있는 동작만)
-    CM=inst(gl,'catch',{Hoodie:0x272f3f,Pants:0x353c4b,Sneakers:0x222222});
-    dressJersey(PM,0xf6f6f8,0x22305a,1+Math.floor(R()*60));
+  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>{
+    PM=inst(gl,'pitch',{});
+    BM=inst(gl,'bat',{});
+    {const sc=gl.animations.find(a=>a.name==='swing');if(sc){const a=BM.mx.clipAction(sc);a.play();a.setEffectiveWeight(0);BM.sw=a}}   // 타격 준비 동작
+    CM=inst(gl,'catch',{});
+    // 타자: 흰 바탕에 파란 테두리, 파란 번호, 파란 스타킹, 벨트, 장갑 (라이온즈풍, 로고와 글자는 넣지 않음). 투수와 포수: 상대 팀 회색 원정 유니폼에 남색
+    paintKit(BM,{size:2048,shirt:0xf3f4f6,pants:0xf0f1f3,sock:0x0c4da2,belt:0x0c4da2,glove:0x1a56b0,pipe:0x0c4da2,num:1+Math.floor(R()*99),numCol:'#0c4da2',numEdge:'rgba(255,255,255,.6)',mirror:true});
+    paintKit(PM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a,pipe:0x1d2a4a,num:1+Math.floor(R()*60),numCol:'#1d2a4a'});
+    paintKit(CM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a});
+    [BM,CM].forEach(P=>P.o.traverse(c=>{if(/Hair$/.test(c.name))c.visible=false}));   // 헬멧 밖으로 머리카락이 삐져나오지 않게
+    elbowGuard(BM);
     onHead(PM,g=>capG(g,mNavy));
-    BM.helm=onHead(BM,g=>helmetG(g,mHel,1),.4);
+    BM.helm=onHead(BM,g=>helmetG(g,MS(0x0e4fa8,{roughness:.3,metalness:.15}),1),.4);   // 타자 헬멧은 파란색
     onHead(CM,catcherHelmet,.42);catcherGear();
     const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv);
     const bg=new T3.CylinderGeometry(.034,.019,1,14,1);bg.translate(0,.5,0);batStick=new T3.Mesh(bg,mWood);batStick.castShadow=true;scene.add(batStick);
@@ -549,7 +569,7 @@ function across(B,sd,out){B[sd+'HandIndex1'].getWorldPosition(out);B[sd+'HandPin
 const SW0=1.05,SWH=1.2;
 function swW(el){if(st==='menu')return 0;const t1=el-(WIND-SW0);if(t1<=0)return 0;return clamp(t1/.25,0,1)*(1-sm(clamp((el-WIND-cur.tC-.4)/.6,0,1)))}
 function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,w=BM.sw?swW(el):0;
-  if(BM.who!==cur){BM.who=cur;dressJersey(BM,0x34436e,0xf2f2f2,1+Math.floor(cur.h*1000)%99)}   // 타석마다 가슴 번호 바꿈
+  if(BM.kitMat){const t=dir>0?BM.texR:BM.texL;if(BM.kitMat.map!==t){BM.kitMat.map=t;BM.kitMat.needsUpdate=true}}   // 좌타자는 번호를 뒤집은 텍스처
   if(BM.pose)BM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK를 지우고 동작 값으로
   else BM.pose=BIK.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);
   BM.o.position.set(-dir*.76,0,-(.18+.06*ld));BM.o.rotation.y=Math.PI;BM.o.scale.setScalar(.01*s);

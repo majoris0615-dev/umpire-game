@@ -470,6 +470,7 @@ function loadModels(onP){
   return new GLTFLoader().loadAsync('models/adam.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>{
     PM=inst(gl,'pitch',{Hoodie:0xf6f6f8,Pants:0xf0f0f2});
     BM=inst(gl,'bat',{Hoodie:0x34436e,Pants:0xbfc5cf});
+    fetch('models/swing.json').then(r=>r.json()).then(j=>{const a=BM.mx.clipAction(T3.AnimationClip.parse(j));a.play();a.setEffectiveWeight(0);BM.sw=a}).catch(()=>{});   // 타격 준비 동작(없으면 서 있는 동작만)
     CM=inst(gl,'catch',{Hoodie:0x272f3f,Pants:0x353c4b,Sneakers:0x222222});
     onHead(PM,g=>capG(g,mNavy));
     BM.helm=onHead(BM,g=>helmetG(g,mHel,1),.4);
@@ -494,11 +495,16 @@ const BIK=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHa
 // 손바닥 위치: 손목에서 가운뎃손가락 쪽으로 70%
 function palm(B,sd,out){B[sd+'Hand'].getWorldPosition(out);(B[sd+'HandMiddle1']||B[sd+'Hand']).getWorldPosition(wr);return out.lerp(wr,.7)}
 // 타자: 배트 선을 먼저 정하고 두 손바닥이 그 선 위에 오도록 팔을 맞춤. 좌타는 계산 뒤 좌우만 뒤집음
-function upBatterM(now,ld){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B;
+// 타격 준비 동작 비중: 공 놓기 1.05초 전에 시작해 공이 날아오는 중에 앞발을 딛고, 공이 들어오고 0.4초 뒤부터 서 있는 동작으로 돌아감
+const SW0=1.05,SWH=1.2;
+function swW(el){if(st==='menu')return 0;const t1=el-(WIND-SW0);if(t1<=0)return 0;return clamp(t1/.25,0,1)*(1-sm(clamp((el-WIND-cur.tC-.4)/.6,0,1)))}
+function upBatterM(now,ld,el){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B,w=BM.sw?swW(el):0;
   if(BM.pose)BM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK를 지우고 동작 값으로
   else BM.pose=BIK.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);
   BM.o.position.set(-dir*.76,0,-(.18+.06*ld));BM.o.rotation.y=Math.PI;BM.o.scale.setScalar(.01*s);
-  BM.mx.setTime((now/1000)%BM.clip.duration);BM.o.updateMatrixWorld(true);
+  BM.ac.time=(now/1000)%BM.clip.duration;BM.ac.setEffectiveWeight(1-w);
+  if(BM.sw){BM.sw.time=clamp(el-(WIND-SW0),0,SWH);BM.sw.setEffectiveWeight(w)}
+  BM.mx.update(0);BM.o.updateMatrixWorld(true);
   BM.pose.forEach(([b,q,p])=>{q.copy(b.quaternion);p.copy(b.position)});
   palm(B,'Right',pR);palm(B,'Left',pL);gL.copy(pR).add(pL).multiplyScalar(.5);BM.o.worldToLocal(gL);
   const rTop=BM.o.worldToLocal(pR.clone()).dot(BDIR)>=BM.o.worldToLocal(pL.clone()).dot(BDIR);   // 배트 끝 쪽에 있는 손이 위 손
@@ -687,7 +693,7 @@ function frame(now){
     if(tf>=cur.tC&&!caught){caught=true;pop();$('speed').innerHTML=`${cur.kmh}<small>km/h</small>`;$('speed').classList.add('on')}}
   else{el=WIND+cur.tC+.5;tf=cur.tC+.5}
   ph=phOf(el*1.22/WIND);const ld=st==='live'||st==='replay'?clamp((tf+.25)/.45,0,1):1,mt=mittAt(tf,el);
-  if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}
+  if(MD.ok&&cur.pp){upPitcherM(el);upBatterM(now,ld,el);upCatcherM(now,mt)}else{upPitcher(ph);upBatter(ld);upCatcher(mt)}
   upMitt(mt);
   upBall(tf,st==='live');
   renderer.render(scene,cam3);

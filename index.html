@@ -292,27 +292,48 @@ function drawBatter(ld){
     {k:'cap',j:[6,7],r:[.06,.05],c:BJ},{k:'cap',j:[7,8],r:[.048,.042],c:'#2a3246'},
     {k:'cap',j:[3,4],r:[.06,.05],c:BJ},{k:'cap',j:[4,5],r:[.048,.042],c:'#2a3246'},
     {k:'cap',j:[5,15],r:[.024,.036],c:WOOD},{k:'dot',j:[5],r:[.05],c:'#111'},
-    {k:'fn',j:[2],f:pr=>{const h=pr[2];if(!h)return;dot(h,.13,HEL);g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(h.x-.04*h.s,h.y-.05*h.s,.04*h.s,0,Math.PI*2);g.fill()}}],0);
+    {k:'fn',j:[2],f:pr=>{const h=pr[2];if(!h)return;const hw=Wp[2],br=P(hw[0],hw[1]-.035*s,hw[2]+.13*s),fl=P(hw[0]+dir*.03*s,hw[1]-.07*s,hw[2]+.07*s);
+      if(br){g.fillStyle='#05070b';g.beginPath();g.ellipse(br.x,br.y,.1*br.s,.028*br.s,0,0,Math.PI*2);g.fill()}
+      if(fl){g.fillStyle=HEL;g.beginPath();g.ellipse(fl.x,fl.y,.06*fl.s,.075*fl.s,0,0,Math.PI*2);g.fill()}
+      g.fillStyle=SKIN;g.beginPath();g.ellipse(h.x,h.y+.03*h.s,.085*h.s,.1*h.s,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#b98660';g.fillRect(h.x-.05*h.s,h.y+.08*h.s,.1*h.s,.09*h.s);
+      const hg=g.createRadialGradient(h.x-.05*h.s,h.y-.07*h.s,.01*h.s,h.x,h.y-.02*h.s,.14*h.s);hg.addColorStop(0,'#3a4a6e');hg.addColorStop(.5,'#141c2e');hg.addColorStop(1,'#070a12');
+      g.fillStyle=hg;g.beginPath();g.ellipse(h.x,h.y-.025*h.s,.128*h.s,.118*h.s,0,Math.PI*.93,Math.PI*2.07);g.closePath();g.fill();
+      g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=Math.max(1,.008*h.s);g.beginPath();g.ellipse(h.x,h.y-.025*h.s,.11*h.s,.1*h.s,0,Math.PI*1.15,Math.PI*1.6);g.stroke();
+      g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(h.x-.045*h.s,h.y-.085*h.s,.03*h.s,.016*h.s,-.5,0,Math.PI*2);g.fill()}}],0);
   g.restore();
 }
 function drawCatcher(mt){
   const z=-.72,a=P(-.22,.64,z),b=P(mt.x,mt.y,ZMITT);
   poly(g,[[-.3,.25,z],[.3,.25,z],[.27,.68,z],[-.27,.68,z]],'#1c2330');
-  if(a&&b){g.lineCap='round';g.strokeStyle='#232b3a';g.lineWidth=Math.max(2,.06*a.s);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+  const wr=P(mt.x-.03,mt.y-.11,ZMITT-.06);if(a&&wr)cap(a,wr,.06,.048,'#232b3a');
   dot(P(0,.8,z),.14,'#10141c');
 }
+// 포수 미트: 둥근 쿠션형, 가장자리 끈, 엄지 쪽 불룩, 손목 밴드와 손 넣는 구멍 (주심은 손등 쪽을 봄)
 function drawMitt(mt){
-  const p=P(mt.x,mt.y,ZMITT);if(!p)return;const rx=.085*p.s,ry=.095*p.s;
-  const gr=g.createRadialGradient(p.x-rx*.3,p.y-ry*.3,1,p.x,p.y,ry*1.2);gr.addColorStop(0,'#a8652f');gr.addColorStop(1,'#53300f');
-  g.fillStyle=gr;g.beginPath();g.ellipse(p.x,p.y,rx,ry,0,0,Math.PI*2);g.fill();
-  g.strokeStyle='rgba(30,15,5,.6)';g.lineWidth=Math.max(1,.012*p.s);for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(p.x+i*rx*.45,p.y-ry*.85);g.lineTo(p.x+i*rx*.35,p.y+ry*.6);g.stroke()}
+  const p=P(mt.x,mt.y,ZMITT);if(!p)return;const k=p.s*(1+.07*(mt.pop||0)),w=.12*k,h=.13*k,u=k;
+  g.save();g.translate(p.x,p.y);g.rotate(-.18+.05*(mt.pop||0));
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(w*.08,h*.1,w*1.02,h*1.02,0,0,Math.PI*2);g.fill();
+  const gr=g.createRadialGradient(-w*.35,-h*.4,w*.05,0,0,h*1.15);gr.addColorStop(0,'#b8763f');gr.addColorStop(.55,'#8a4b22');gr.addColorStop(1,'#4d2810');
+  g.fillStyle=gr;g.beginPath();g.ellipse(0,0,w,h,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#7a401b';g.beginPath();g.ellipse(w*.78,h*.12,w*.36,h*.5,.2,0,Math.PI*2);g.fill();
+  g.strokeStyle='#3b1d0a';g.lineWidth=Math.max(1,.02*u);g.beginPath();g.ellipse(0,0,w*.97,h*.97,0,0,Math.PI*2);g.stroke();
+  g.strokeStyle='#e0bf93';g.lineWidth=Math.max(1,.007*u);g.setLineDash([Math.max(1.5,.013*u),Math.max(1.5,.011*u)]);g.beginPath();g.ellipse(0,0,w*.9,h*.9,0,0,Math.PI*2);g.stroke();g.setLineDash([]);
+  g.strokeStyle='rgba(40,18,6,.55)';g.lineWidth=Math.max(1,.01*u);g.beginPath();g.moveTo(-w*.75,-h*.2);g.quadraticCurveTo(0,-h*.48,w*.6,-h*.25);g.stroke();
+  g.beginPath();g.moveTo(w*.42,-h*.55);g.quadraticCurveTo(w*.55,0,w*.4,h*.45);g.stroke();
+  g.fillStyle='#d8d2c4';g.beginPath();g.ellipse(-w*.32,h*.02,w*.17,h*.07,-.1,0,Math.PI*2);g.fill();
+  g.fillStyle='#2e1708';g.beginPath();g.ellipse(-w*.05,h*.7,w*.42,h*.2,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#3d200c';g.fillRect(-w*.55,h*.38,w*1.0,h*.16);
+  g.fillStyle='rgba(255,255,255,.12)';g.fillRect(-w*.5,h*.4,w*.9,h*.04);
+  g.fillStyle='rgba(255,240,220,.18)';g.beginPath();g.ellipse(-w*.45,-h*.5,w*.28,h*.12,-.6,0,Math.PI*2);g.fill();
+  g.restore();
 }
 function mittAt(tf,el){
   const c=cur;let x=c.setup.x,y=c.setup.y;
   if(el<.6){const k=sm(el/.6);x=c.setup.x*k;y=.55+(c.setup.y-.55)*k}
   if(tf>c.tC-.2){const k=sm(clamp((tf-(c.tC-.2))/.2,0,1));x=x+(c.catchP.x-x)*k;y=y+(c.catchP.y-y)*k}
-  if(tf>c.tC){const k=sm(clamp((tf-c.tC)/.15,0,1));x+=c.frame.x*k;y+=c.frame.y*k}
-  return{x,y};
+  let pop=0;if(tf>c.tC){const k=sm(clamp((tf-c.tC)/.15,0,1));x+=c.frame.x*k;y+=c.frame.y*k;pop=Math.exp(-(tf-c.tC)*18)}
+  return{x,y,pop};
 }
 function drawBall(t,ghost){
   if(t<0||t>=cur.tC)return;const b=cur.pos(t),p=P(b.x,b.y,b.z);if(!p)return;const r=Math.max(1.3,BR*p.s);

@@ -19,6 +19,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #app{height:100dvh;max-width:1100px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .top{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line)}
 .top h1{font:400 22px/1 "Black Han Sans",sans-serif;margin:0;white-space:nowrap}
+#ptr{position:fixed;left:50%;top:0;z-index:60;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#1b2438;border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:20px;opacity:0;transform:translateY(-50px);pointer-events:none;transition:background .15s}
+#ptr.go{background:#f2b01e;color:#111}
 #home{all:unset;cursor:pointer;border-radius:6px;padding:4px 2px}
 #home:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .top .st{display:flex;gap:12px;margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap;align-items:center}
@@ -488,12 +490,25 @@ function upPitcherM(el){const q=cur.pp;PM.o.position.set(q.x,MOUND,q.pz);PM.o.sc
   PM.mx.setTime(Math.min(el,PM.clip.duration-1e-3));PM.o.updateMatrixWorld(true);
   handBall.visible=el>.3&&el<WIND;if(handBall.visible)ballInHand(PM,handBall.position)}
 const bTip=new T3.Vector3(),bBase=new T3.Vector3(),bL=new T3.Vector3(),BDIR=new T3.Vector3(.28,.88,-.38).normalize();
-function upBatterM(now,ld){const dir=cur.side==='R'?1:-1,s=cur.h/1.78;
-  BM.o.position.set(-dir*.76,0,-(.18+.06*ld));BM.o.rotation.y=Math.PI;BM.o.scale.set(.01*s*dir,.01*s,.01*s);
+const BIK=['RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'],pR=new T3.Vector3(),pL=new T3.Vector3(),wr=new T3.Vector3(),gL=new T3.Vector3(),hT=new T3.Vector3();
+// 손바닥 위치: 손목에서 가운뎃손가락 쪽으로 70%
+function palm(B,sd,out){B[sd+'Hand'].getWorldPosition(out);(B[sd+'HandMiddle1']||B[sd+'Hand']).getWorldPosition(wr);return out.lerp(wr,.7)}
+// 타자: 배트 선을 먼저 정하고 두 손바닥이 그 선 위에 오도록 팔을 맞춤. 좌타는 계산 뒤 좌우만 뒤집음
+function upBatterM(now,ld){const dir=cur.side==='R'?1:-1,s=cur.h/1.78,B=BM.B;
+  if(BM.pose)BM.pose.forEach(([b,q,p])=>{b.quaternion.copy(q);b.position.copy(p)});   // 지난 프레임 IK를 지우고 동작 값으로
+  else BM.pose=BIK.map(k=>[B[k],new T3.Quaternion(),new T3.Vector3()]);
+  BM.o.position.set(-dir*.76,0,-(.18+.06*ld));BM.o.rotation.y=Math.PI;BM.o.scale.setScalar(.01*s);
   BM.mx.setTime((now/1000)%BM.clip.duration);BM.o.updateMatrixWorld(true);
-  BM.B.RightHand.getWorldPosition(bBase);BM.B.LeftHand.getWorldPosition(bTip);bBase.add(bTip).multiplyScalar(.5);
-  bL.copy(bBase);BM.o.worldToLocal(bL);bL.addScaledVector(BDIR,84);bTip.copy(bL);BM.o.localToWorld(bTip);
-  tv1.subVectors(bTip,bBase);bBase.addScaledVector(tv1,-.1);setLimb(batStick,bBase,bTip)}
+  BM.pose.forEach(([b,q,p])=>{q.copy(b.quaternion);p.copy(b.position)});
+  palm(B,'Right',pR);palm(B,'Left',pL);gL.copy(pR).add(pL).multiplyScalar(.5);BM.o.worldToLocal(gL);
+  const rTop=BM.o.worldToLocal(pR.clone()).dot(BDIR)>=BM.o.worldToLocal(pL.clone()).dot(BDIR);   // 배트 끝 쪽에 있는 손이 위 손
+  for(const sd of ['Right','Left']){const top=(sd==='Right')===rTop;
+    hT.copy(gL).addScaledVector(BDIR,top?4.5:-4.5);BM.o.localToWorld(hT);
+    palm(B,sd,wr);B[sd+'Hand'].getWorldPosition(bL);hT.sub(wr.sub(bL));   // 손바닥이 아니라 손목을 옮기므로 그 차이만큼 뺌
+    ik2(B[sd+'Arm'],B[sd+'ForeArm'],B[sd+'Hand'],hT)}
+  bBase.copy(gL).addScaledVector(BDIR,-9);bTip.copy(gL).addScaledVector(BDIR,84);
+  BM.o.scale.set(.01*s*dir,.01*s,.01*s);BM.o.updateMatrixWorld(true);
+  BM.o.localToWorld(bBase);BM.o.localToWorld(bTip);setLimb(batStick,bBase,bTip)}
 const fL=new T3.Vector3(),fR=new T3.Vector3(),wT=new T3.Vector3();
 const IKB=['Hips','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftShoulder','LeftArm','LeftForeArm','LeftHand'],hG=new T3.Vector3();
 // 포수: 동작 재생 후 다리, 왼팔을 IK로 맞춤. 손이 미트에 못 닿으면 몸을 그만큼 옮겨 다시 맞춤
@@ -634,7 +649,8 @@ function replay(){if(st!=='card')return;$('card').classList.remove('on');st='rep
 $('bB').onclick=()=>judge('B');$('bS').onclick=()=>judge('S');$('start').onclick=start;$('bN').onclick=()=>{if(st==='card')next()};$('bR').onclick=replay;
 let before=null;
 $('home').onclick=()=>{
-  if($('menu').classList.contains('on')||$('quit').classList.contains('on'))return;
+  if($('menu').classList.contains('on')){location.reload();return}   // 처음 화면에서 누르면 새로고침
+  if($('quit').classList.contains('on'))return;
   if($('res').classList.contains('on')){$('res').classList.remove('on');$('imgOv').classList.remove('on');$('menu').classList.add('on');showBest();return}
   before={st,live:st==='live'&&!rec};st='paused';setBtns(false);$('quit').classList.add('on');
 };
@@ -700,6 +716,21 @@ showBest();resize();cur=genPitch();st='menu';requestAnimationFrame(frame);
  loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{sb.disabled=false;sb.textContent='경기 시작';if(st==='menu')cur=genPitch()})}
 window.__ok=1;
 }
+</script>
+<div id="ptr">↻</div>
+<script>
+// 아래로 당겨 새로고침: 손가락 하나로 90px 넘게 끌어내렸다 놓으면 다시 불러옴
+(function(){const ind=document.getElementById('ptr'),N=90;let y0=null,x0=0,dy=0;
+  const reset=()=>{y0=null;dy=0;ind.style.transition='transform .2s,opacity .2s';ind.style.opacity=0;ind.style.transform='translateY(-50px)';ind.classList.remove('go')};
+  addEventListener('touchstart',e=>{if(e.touches.length!==1){reset();return}
+    for(let el=e.target;el&&el!==document.body;el=el.parentElement)if(el.scrollTop>0)return;   // 스크롤 중인 창 안에서는 안 함
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;ind.style.transition='none'},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;const t=e.touches[0];dy=t.clientY-y0;
+    if(Math.abs(t.clientX-x0)>Math.max(40,dy)){reset();return}
+    const k=Math.min(Math.max(dy,0)/N,1);ind.style.opacity=k;ind.style.transform=`translateY(${k*70-50}px) rotate(${k*270}deg)`;ind.classList.toggle('go',k>=1)},{passive:true});
+  addEventListener('touchend',()=>{if(y0!==null&&dy>=N){ind.textContent='…';location.reload();return}reset()},{passive:true});
+  addEventListener('touchcancel',reset,{passive:true});
+})();
 </script>
 </body>
 </html>

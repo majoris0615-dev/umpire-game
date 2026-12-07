@@ -121,7 +121,7 @@ button:disabled{opacity:.35;cursor:default}
         </div>
         <button class="go" id="start">경기 시작</button>
         <div id="best"></div>
-        <div class="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경</div>
+        <div class="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경</div>
       </div>
     </div>
     <div class="ov" id="imgOv"><img id="resImg" alt="결과 이미지"><p>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="btn2"><a id="dl" download="심판게임_결과.png">이미지 받기</a><button id="imgClose">닫기</button></div></div>
@@ -506,6 +506,11 @@ function helmetModel(P,geo,mat){const g=geo.clone();g.rotateX(-Math.PI/3);g.comp
   for(let i=0;i<hp.length;i+=3)if(hp[i+1]>top-3){tz+=hp[i+2];tn++}
   const k=(2*hx+1.2)/(b.max.x-b.min.x);g.translate(-(b.max.x+b.min.x)/2,-b.max.y,-zs/zn);g.scale(k,k,k);g.translate(0,top+.6,tz/tn);
   mat.side=T3.DoubleSide;const m=new T3.Mesh(g,mat);m.castShadow=true;return m}
+// 받은 글러브 모델(Microsoft Mitt, CC BY 4.0, 줄인 것): 손가락이 +y. 가운데를 원점에 두고 높이 h로 맞춤, ry로 손바닥 방향을 돌림
+const PGLV={pos:[0,9,0],rx:0,ry:Math.PI};
+function gloveModel(gl,mat,h,ry){const o=skClone(gl.scene);o.updateMatrixWorld(true);const bb=new T3.Box3().setFromObject(o),ct=bb.getCenter(new T3.Vector3());
+  o.traverse(c=>{if(c.isMesh){c.material=mat;c.castShadow=true}});o.position.copy(ct).multiplyScalar(-1);
+  const g=new T3.Group(),w=new T3.Group();w.add(o);w.scale.setScalar(h/(bb.max.y-bb.min.y));w.rotation.y=ry;g.add(w);return g}
 function onHead(P,build){const g=new T3.Group();build(g,P);P.B.Head.add(g);g.traverse(c=>{if(c.isMesh)c.castShadow=true});return g}
 const C3=(x,y,z)=>new T3.Vector3(x,y,z);
 function capG(g,mat,P){const sh=shell(g,headPts(P),mat,C3(0,10.5,2.5),C3(8.8,9.6,10),-.22,1.5,.2);
@@ -557,8 +562,9 @@ let PM=null,BM=null,CM=null,batStick=null,pBall=null;
 const hb=new T3.Vector3(),hm=new T3.Vector3();
 function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMiddle1||P.B.RightHand).getWorldPosition(hm);return out.copy(hb).lerp(hm,1.5)}
 function loadModels(onP){
+  const ml=new GLTFLoader().loadAsync('models/mitt.glb').catch(e=>{console.warn('글러브 모델을 못 불러와 기본 미트로 진행',e);return null});
   const hl=new GLTFLoader().loadAsync('models/baseball_helmet/scene.gltf').catch(e=>{console.warn('헬멧 모델을 못 불러와 기본 헬멧으로 진행',e);return null});
-  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>hl.then(hg=>{
+  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>Promise.all([hl,ml]).then(([hg,mg])=>{
     PM=inst(gl,'pitch',{});
     BM=inst(gl,'bat',{});
     {const sc=gl.animations.find(a=>a.name==='swing');if(sc){const a=BM.mx.clipAction(sc);a.play();a.setEffectiveWeight(0);BM.sw=a}}   // 타격 준비 동작
@@ -573,7 +579,9 @@ function loadModels(onP){
     {let hgeo=null;if(hg)hg.scene.traverse(c=>{if(c.isMesh)hgeo=c.geometry});const hm=MS(0x0e4fa8,{roughness:.3,metalness:.15});   // 타자 헬멧은 파란색
      BM.helm=onHead(BM,(g,P)=>hgeo?g.add(helmetModel(P,hgeo,hm)):helmetG(g,hm,1,P))}
     onHead(CM,catcherHelmet);catcherGear();
-    const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv);
+    if(mg){mitt.children.forEach(c=>c.visible=false);mitt.add(gloveModel(mg,MS(0x18181a,{roughness:.45}),.29,Math.PI));   // 포수: 검정
+      const pg=gloveModel(mg,MS(0x4a2812,{roughness:.55}),27,PGLV.ry);pg.position.set(...PGLV.pos);pg.rotation.x=PGLV.rx;PM.B.LeftHand.add(pg)}   // 투수: 진한 갈색, 손 뼈 단위가 cm
+    else{const gv=blob(1,mGlv,[.06,.1,.035]);gv.scale.multiplyScalar(100);gv.position.set(0,8,2);PM.B.LeftHand.add(gv)}
     const bg=new T3.CylinderGeometry(.034,.019,1,14,1);bg.translate(0,.5,0);batStick=new T3.Mesh(bg,mWood);batStick.castShadow=true;scene.add(batStick);
     // 공 놓는 순간의 손끝 위치를 모델 기준(미터)으로 기록
     PM.o.position.set(0,0,0);PM.o.scale.setScalar(.01);PM.mx.setTime(WIND);PM.o.updateMatrixWorld(true);

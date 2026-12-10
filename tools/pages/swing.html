@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+<script type="module">
+// Baseball Hit 분석: 시간별 배트(주먹 방향) 수평 각도, 손 위치 속도
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+const log=s=>fetch('/log',{method:'POST',body:s});
+try{const o=await new FBXLoader().loadAsync('/models/'+encodeURIComponent('Baseball Hit')+'.fbx');
+ const B={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!B[k])B[k]=c}});
+ const clip=o.animations.find(a=>a.tracks.length),mx=new THREE.AnimationMixer(o);mx.clipAction(clip).play();
+ const P=n=>B[n].getWorldPosition(new THREE.Vector3());const rows=[];let pr=null;
+ for(let t=0;t<=clip.duration+1e-6;t+=.05){mx.setTime(Math.min(t,clip.duration-1e-3));o.updateMatrixWorld(true);
+  const ac=P('RightHandIndex1').sub(P('RightHandPinky1')).add(P('LeftHandIndex1').sub(P('LeftHandPinky1'))).normalize();
+  const h=P('RightHand').add(P('LeftHand')).multiplyScalar(.5),sp=pr?h.distanceTo(pr)/.05/100:0;pr=h.clone();
+  const ang=Math.atan2(ac.x,ac.z)*180/Math.PI,hor=Math.hypot(ac.x,ac.z);
+  const l=P('LeftArm'),r=P('RightArm'),f=l.sub(r).cross(new THREE.Vector3(0,1,0));
+  rows.push(`${t.toFixed(2)} 배트수평각${ang.toFixed(0).padStart(5)} 수평비율${hor.toFixed(2)} 위${ac.y.toFixed(2)} 손${h.x.toFixed(0)},${h.y.toFixed(0)},${h.z.toFixed(0)} 손속도${sp.toFixed(1)} 몸방향${(Math.atan2(f.x,f.z)*180/Math.PI).toFixed(0)}`)}
+ await log(`== ${clip.duration.toFixed(2)}초 트랙 ${clip.tracks.length}\n`+rows.join('\n'))}catch(e){await log('E '+e.stack)}
+window.__done=1;
+</script></body></html>

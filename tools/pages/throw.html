@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+<script type="module">
+// Throw Object 분석: 손 높이, 손 속도, 몸 방향, 엉덩이 이동 + 장면 그리드 이미지
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+const log=s=>fetch('/log',{method:'POST',body:s});
+try{const o=await new FBXLoader().loadAsync('/models/'+encodeURIComponent('Throw Object')+'.fbx');
+ const B={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!B[k])B[k]=c}});
+ const clip=o.animations.find(a=>a.tracks.length),mx=new THREE.AnimationMixer(o);mx.clipAction(clip).play();
+ const P=n=>B[n].getWorldPosition(new THREE.Vector3());const rows=[];let pr=null,pl=null;
+ for(let t=0;t<=clip.duration+1e-6;t+=.05){mx.setTime(Math.min(t,clip.duration-1e-3));o.updateMatrixWorld(true);
+  const r=P('RightHand'),l=P('LeftHand'),sp=pr?r.distanceTo(pr)/.05/100:0,sl=pl?l.distanceTo(pl)/.05/100:0;
+  const v=pr?r.clone().sub(pr):new THREE.Vector3();pr=r.clone();pl=l.clone();
+  const f=P('LeftArm').sub(P('RightArm')).cross(new THREE.Vector3(0,1,0)),h=P('Hips');
+  rows.push(`${t.toFixed(2)} 오른손${r.x.toFixed(0)},${r.y.toFixed(0)},${r.z.toFixed(0)} 속도${sp.toFixed(1)} 방향${v.x.toFixed(1)},${v.y.toFixed(1)},${v.z.toFixed(1)} 왼손높이${l.y.toFixed(0)} 속도${sl.toFixed(1)} 몸방향${(Math.atan2(f.x,f.z)*180/Math.PI).toFixed(0)} 엉덩이${h.x.toFixed(0)},${h.y.toFixed(0)},${h.z.toFixed(0)}`)}
+ // 옆에서 본 장면 12컷
+ const R=new THREE.WebGLRenderer({preserveDrawingBuffer:true});R.setSize(240,240);const sc=new THREE.Scene();sc.add(o,new THREE.HemisphereLight(0xffffff,0x444444,1.2));
+ const cam=new THREE.PerspectiveCamera(40,1,1,5000);const O=document.createElement('canvas');O.width=240*6;O.height=240*2;const g=O.getContext('2d');
+ for(let i=0;i<12;i++){const t=clip.duration*i/11;mx.setTime(Math.min(t,clip.duration-1e-3));o.updateMatrixWorld(true);
+  cam.position.set(450,120,0);cam.lookAt(0,90,0);R.render(sc,cam);g.drawImage(R.domElement,(i%6)*240,Math.floor(i/6)*240);g.fillStyle='#f00';g.font='16px sans-serif';g.fillText(t.toFixed(2),(i%6)*240+6,Math.floor(i/6)*240+18)}
+ await log(`== ${clip.duration.toFixed(2)}초 트랙 ${clip.tracks.length}\n`+rows.join('\n'));
+ await log('IMG '+O.toDataURL('image/jpeg',.8));
+}catch(e){await log('E '+e.stack)}
+window.__done=1;
+</script></body></html>

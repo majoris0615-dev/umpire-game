@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+<script type="module">
+// 받은 동작 FBX → models/react.json (뼈 이름 접두어 없음, 앞을 +z로 맞춤, 필요한 구간만)
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+const log=s=>fetch('/log',{method:'POST',body:s});
+const key=n=>n.replace(/^mixamorig\d*:?/,'');
+const L=new FBXLoader(),Y=new THREE.Vector3(0,1,0);
+async function load(n){const o=await L.loadAsync('/models/'+encodeURIComponent(n)+'.fbx');const B={};o.traverse(c=>{if(c.isBone){const k=key(c.name);if(!B[k])B[k]=c}});
+  const clip=o.animations.find(a=>a.tracks.length),mx=new THREE.AnimationMixer(o);mx.clipAction(clip).play();return{o,B,clip,mx}}
+function at(m,t){m.mx.setTime(Math.min(t,m.clip.duration-1e-4));m.o.updateMatrixWorld(true)}
+function facing(m){const l=m.B.LeftArm.getWorldPosition(new THREE.Vector3()),r=m.B.RightArm.getWorldPosition(new THREE.Vector3());const f=l.sub(r).cross(Y);return Math.atan2(f.x,f.z)}
+// 구간 자르기, 엉덩이 회전/이동 보정, 반올림
+function pack(m,t0,t1,{yaw=0,off=null,lunge=1,only=null,raw=false}={}){
+  at(m,t0);const f0=facing(m),qy=new THREE.Quaternion().setFromAxisAngle(Y,yaw-f0);const out=[];let p0=null;
+  for(const tr of m.clip.tracks){const k=key(tr.name.split('.')[0]),prop=tr.name.split('.').pop();
+    if(prop==='scale'||(prop==='position'&&k!=='Hips'))continue;if(only&&!only.includes(k))continue;
+    const sz=tr.getValueSize(),T=[],Vv=[];
+    for(let i=0;i<tr.times.length;i++){const t=tr.times[i];if(t<t0-1e-4||t>t1+1e-4)continue;T.push(+(t-t0).toFixed(4));const v=Array.from(tr.values.slice(i*sz,i*sz+sz));
+      if(!raw&&k==='Hips'&&prop==='quaternion'){const q=new THREE.Quaternion(...v).premultiply(qy);v.splice(0,4,q.x,q.y,q.z,q.w)}
+      if(!raw&&k==='Hips'&&prop==='position'){if(!p0)p0=v.slice();const d=new THREE.Vector3((v[0]-p0[0])*lunge,v[1],(v[2]-p0[2])*lunge).applyAxisAngle(Y,yaw-f0);
+        v.splice(0,3,d.x+(off?off.x:0),d.y,d.z+(off?off.z:0))}
+      Vv.push(...v.map(x=>+x.toFixed(prop==='position'?2:4)))}
+    if(!T.length){T.push(0);Vv.push(...Array.from(tr.createInterpolant().evaluate(t0)).map(x=>+x.toFixed(prop==='position'?2:4)))}   // 구간 안에 키가 없는 정지 뼈는 시작 값 하나로
+    out.push({n:k,p:prop,t:T,v:Vv})}
+  return{d:+(t1-t0).toFixed(3),tr:out}}
+try{
+  const bh=await load('Baseball Hit'),toss=await load('Throw Object');const look=await load('Looking Behind'),shake=await load('Annoyed Head Shake'),turn=await load('Right Turn 90'),argue=await load('Standing Arguing'),slash=await load('Sword And Shield Slash');
+  await log('hips parent: '+look.B.Hips.parent.type+' '+look.B.Hips.parent.name+' q '+look.B.Hips.parent.quaternion.toArray().map(x=>x.toFixed(3)));
+  const J={};
+  J.look=pack(look,0,3.5);
+  // 고개 젓기는 목, 머리만 첫 프레임 기준 차이로(덧씌우기용)
+  {const c=THREE.AnimationUtils.makeClipAdditive(shake.clip.clone(),0);shake.clip=c;J.shake=pack(shake,0,shake.clip.duration-1e-3,{only:['Neck','Head']})}
+  J.turn=pack(turn,0,turn.clip.duration-1e-3);
+  // 항의는 돌기가 끝난 방향과 위치에서 바로 이어지게
+  at(turn,turn.clip.duration-1e-3);const tf=facing(turn),f00=(at(turn,0),facing(turn));const turnYaw=tf-f00;
+  at(turn,turn.clip.duration-1e-3);const hp=turn.B.Hips.position.clone();at(turn,0);const hp0=turn.B.Hips.position.clone();
+  const toff=new THREE.Vector3(hp.x-hp0.x,0,hp.z-hp0.z).applyAxisAngle(Y,-f00);
+  J.argue=pack(argue,.3,4.3,{yaw:turnYaw,off:toff});J.argue.turnYaw=+turnYaw.toFixed(4);
+  J.slash=pack(slash,.1,1.5,{lunge:.2});
+  J.cs=pack(bh,1,1.75,{raw:true});   // 체크스윙: 스윙 원본 1.0~1.75초를 그대로(게임 타격 준비 동작과 같은 좌표)
+  J.toss=pack(toss,.2,4.8);   // 투수 로진백: 줍기(0.8초) 던지기(2.2초쯤 손을 놓음) 돌아오기
+  for(const t of J.toss.tr)if(t.t.length>2){const n=t.p==='quaternion'?4:3,ix=[];for(let i=0;i<t.t.length;i+=2)ix.push(i);if(ix[ix.length-1]!==t.t.length-1)ix.push(t.t.length-1);t.v=ix.flatMap(i=>t.v.slice(i*n,i*n+n));t.t=ix.map(i=>t.t[i])}   // 파일 크기를 줄이려고 키를 하나 걸러 하나만
+  const s=JSON.stringify(J);await log(`turnYaw ${(turnYaw*180/Math.PI).toFixed(1)}deg off ${toff.x.toFixed(1)},${toff.z.toFixed(1)} size ${s.length}`);
+  await fetch('/react.json',{method:'POST',body:s});
+}catch(e){await log('E '+e.stack)}
+window.__done=1;
+</script></body></html>

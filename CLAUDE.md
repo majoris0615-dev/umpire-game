@@ -1,0 +1,109 @@
+# 주심 시점 야구 게임
+
+포수 뒤 주심 자리에서 공을 보고 스트라이크와 볼을 판정하는 모바일 웹게임. 한 판 10구.
+게임 전체가 `index.html` 하나(Three.js r149 모듈, CDN)이고, 모델과 동작은 `models/`에 있음.
+
+## 작업 방식 (사용자와 정한 것)
+
+- 답변은 항상 한국어.
+- 큰 변경은 바로 만들지 말고 방법과 권고안부터 상의. 화면 문구, 퍼즐 같은 공개 콘텐츠도 초안부터.
+- **배포(푸시) 전에 매번 물어볼 것.** 한 번 허락은 그 작업에만 해당.
+- 사용자는 거의 휴대폰 화면(폭 390px 안팎)으로만 봄. 화면 확인도 휴대폰 크기 기준.
+- 확인용으로 브라우저 창(Claude 브라우저 패널)을 열지 말 것. 헤드리스 Edge로만 확인.
+- 헤드리스 Edge는 여러 개 띄우지 말고 하나씩. 컴퓨터가 느려진다는 지적이 있었음.
+- 끌 때는 도구가 띄운 Edge만(`umpire-edge` 프로필). 사용자가 쓰는 Edge는 건드리지 말 것.
+- 화면 문구: 가운뎃점(·) 쓰지 않기, AI 말투 쓰지 않기. 정보는 "항목: 값" 줄로.
+- 남이 만든 에셋은 라이선스 지키기. 크레딧은 메뉴 맨 아래 `.credit`에 둠.
+- 실제 게임을 베끼지 말 것(이름, 캐릭터, 로고 등). 타자 유니폼도 "~풍" 색만 쓰고 로고와 글자는 넣지 않음.
+
+## 배포
+
+- GitHub `majoris0615-dev/umpire-game`, 브랜치 `main`. 푸시하면 Render 정적 사이트가 자동 배포함.
+- 주소: https://umpire-game.onrender.com (흡연장: `/smoke/`)
+- 반영 확인은 `curl`로 새 코드 문자열이 올라왔는지 봄(보통 1분 안).
+- 커밋 메시지는 한국어로, 마지막 줄에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## 코드 규칙 (index.html)
+
+- 한 줄에 문장 여러 개를 붙여 쓰는 압축된 스타일. 새 코드도 주변 스타일에 맞출 것.
+- 주석은 한국어로, 사람이 읽는 설명만. 날짜는 붙이지 않음.
+- **줄 중간에 `//` 주석을 넣지 말 것.** 뒤 코드가 통째로 주석이 됨. 구문 검사로도 안 잡힘. 실제로 판정 뒤 진행이 막힌 적이 있음.
+  - 문자열 치환으로 고친 뒤에는 이 패턴으로 확인: `\S\s{2,}// .*;`
+  - 미트 경첩 줄(`mHalf.push`가 있는 줄)의 `mHalf.push`는 예전부터 주석에 묻혀 있음. 기본 미트(글러브 모델이 없을 때만 씀)라 그대로 둠.
+- 게임 좌표 → three 좌표: `V(x,y,z)=(x,y,-z)`. 홈플레이트가 원점, 투수 쪽이 게임 z+.
+- 선수는 Mixamo Lewis(Ch12) 하나를 복제해서 씀. `models/lewis.glb`, 뼈 이름은 접두어를 뗀 `B.Hips` 등, 단위는 cm, 루트 크기 .01×키 비율.
+  - 좌타자, 왼손 투수는 x 크기를 -1로 뒤집음. 그래서 어깨선 외적으로 잰 몸 방향도 좌우가 바뀜.
+- 동작을 섞을 때: `action.time`을 정하고 `setEffectiveWeight`로 비중을 준 뒤 `mx.update(0)`. 보통 동작은 비중 합이 1이어야 함.
+- 반응 동작의 시간은 프레임 함수의 `now`를 쓸 것. `performance.now()`를 쓰면 확인 도구(시간 고정)에서 안 움직임.
+
+## 주요 기능
+
+- **난이도**: 보통, 어려움, 현실.
+  - 현실: 헬 모드를 이름만 바꾼 것. 마스크 시야, 흔들림, 경계구 75%, 체크스윙.
+  - 최고 기록 키: `ump_best_<난이도>`.
+- **체크스윙**(현실만, `CS`, `addCS`)
+  - 존 밖 공에만, 한 판 최대 3번.
+  - 배트 끝이 홈플레이트 쪽 기준선을 넘으면 스윙(스트라이크). 넘은 각도 m은 ±4~30도.
+  - 이 공은 버튼이 노스윙/스윙으로 바뀌고, "판독 영상"(옆 위 카메라, 0.25배속)을 볼 수 있음.
+- **타자 반응**(`RX`, `rxStart`): 볼을 스트라이크로 잡았을 때.
+  - 4cm 미만: 돌아보며 고개 젓기(weak)
+  - 4cm 이상: 돌아서서 항의(strong)
+  - 10cm 이상: 한 판에 한 번 배트를 땅에 내려침(slam)
+- **투수 반응**(`PX`, `pxStart`): 스트라이크를 볼로 잡았거나, 체크스윙에서 돈 걸 노스윙으로 잡았을 때마다.
+  - 투수가 옆으로 돌아 로진백을 주워 땅에 던짐.
+  - 그동안 카메라가 투수 쪽으로 당겨지고(타자 반대쪽으로 비켜 봄) 존 표시는 숨김.
+- **판정 카드**: 휴대폰에서는 타자 반대쪽 옆에 뜸(`#card.cR/.cL`).
+- **흡연장** `smoke/index.html`: 친구가 만든 디지털 흡연장.
+  - 원본에서 바꾼 건 왼쪽 위 "← 게임" 링크뿐. 메뉴 오른쪽 아래 "흡연하러 가기"(`.smokeGo`)로 들어감.
+  - 같이 쓰기 서버(server.py)가 없어 혼자 모드로만 열림.
+
+## models/react.json (반응, 체크스윙 동작)
+
+Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`이 잘라 하나로 묶은 파일.
+
+| 이름 | 원본 FBX | 쓰는 곳 |
+|---|---|---|
+| look | Looking Behind | 타자 약한 반응 |
+| shake | Annoyed Head Shake | 목, 머리만 덧씌움 |
+| turn | Right Turn 90 | 타자 강한 반응 |
+| argue | Standing Arguing | 타자 강한 반응 |
+| slash | Sword And Shield Slash | 배트 내려치기 |
+| cs | Baseball Hit 1.0~1.75초 | 체크스윙 |
+| toss | Throw Object | 로진백, 키는 하나 걸러 하나 |
+
+- FBX는 용량 때문에 git에 없음(`.gitignore`). 사용자 컴퓨터의 `G:\주심시점\models\`에만 있음. 다른 곳에서 다시 만들려면 Mixamo에서 같은 이름으로 다시 받아야 함.
+- 다시 만드는 법:
+  1. `node tools/serve-anim.js`를 백그라운드로 띄움.
+  2. `node tools/run-page.mjs react.html`을 실행. 결과가 `tools/out/react.json`에 나옴.
+  3. 확인한 뒤 `models/react.json`으로 복사.
+
+## 확인 도구 (tools/)
+
+| 파일 | 하는 일 |
+|---|---|
+| `serve-game.js` | 포트 8768. `/x/이름.html`이 index.html에 `tools/checks/이름.js`를 끼워 보냄. 시간 고정(`window.__T` ms). 로그는 `tools/out/log3.txt` |
+| `run-check.mjs 이름` | 휴대폰 크기 헤드리스 Edge로 위 페이지를 열고 `window.__done`까지 기다림. 느리면 `DPR=1` |
+| `shot.mjs 이름 출력.png` | 같은 방식으로 화면 전체를 찍음 |
+| `serve-anim.js`, `run-page.mjs` | 포트 8765. `tools/pages/`의 동작 분석, 내보내기 페이지용 |
+| `decode-img.js` | 확인 스크립트가 로그로 보낸 그림(`IMG data:...`)을 jpg로 꺼냄 |
+| `stop-edge.ps1` | 남은 도구용 Edge 끄기. `powershell -ExecutionPolicy Bypass -File tools/stop-edge.ps1` |
+
+확인 스크립트 예 (`tools/checks/`):
+- `flow.js`: 판정, 카드, 다음 공까지 실제 흐름. **배포 전에 꼭 돌릴 것.**
+- `rosin.js`: 로진백 장면을 시간별 전체 화면으로 찍음
+- `checkswing.js`: 체크스윙 멈춘 정도별 주심 화면과 판독 영상
+- `menu-link.js`: 흡연장 링크 위치
+
+확인 스크립트 작성 요령:
+- 모듈 안 변수(`cur`, `st`, `PX`, `RX`, `CS`, `genPitch`, `judge`, `next`…)를 바로 쓸 수 있음.
+- 결과는 `window.L(글)`로 남기고, 끝나면 `window.__done=1`.
+- 반응 동작은 `performance.now()=0` 기준으로 시작함. 그래서 시각을 정해 찍으려면 `PX.cur.t0`, `RX.cur.t0`를 그 시각(ms)으로 맞출 것.
+
+## 남은 계획, 보류
+
+- 투수 약한/강한 반응: Mixamo에서 Disappointed, Angry Gesture 같은 동작을 받으면 로진백과 섞기.
+- 흡연장 같이 쓰기 서버: Render 정적 사이트에서는 못 돌림. 사용자 결정 대기.
+  - A안(권장): 같은 저장소에 Node 서버를 넣고 흡연장만 Render 웹 서비스로 따로 띄움.
+  - B안: 게임까지 웹 서비스로 옮김. 무료는 잠들어서 첫 접속이 30~50초 걸림.
+  - 서버 API는 `smoke/index.html`의 `/api/sync`, `/api/sigh`, `/api/call`, `/api/bye` 호출을 보고 맞춤.
+- 보류: 파울팁이 주심 마스크에 맞기, 몸에 맞는 공.

@@ -682,7 +682,7 @@ function pxLoad(c){const B=PM.B,P=B.Hips.parent,tr=[];
     else for(let i=0;i<v.length;i+=3){pv.fromArray(v,i).applyAxisAngle(UP3,ya);v[i]=pv.x+hx;v[i+1]=pv.y;v[i+2]=pv.z+hz}}
   // 줍는 순간 손 위치에 로진백을 놓고, 손을 놓는 순간의 손 위치와 빠르기를 미리 잼
   const at=t=>{PM.ac.setEffectiveWeight(0);a.setEffectiveWeight(1);a.time=t;PM.mx.update(0);PM.o.updateMatrixWorld(true);return PM.o.worldToLocal(palm(B,'Right',new T3.Vector3()))};
-  const pk=at(PX.pick),r0=at(PX.rel-.03),r1=at(PX.rel);PX.v0=r1.clone().sub(r0).divideScalar(.03).multiplyScalar(.15);PX.v0.y=-450;   // 손 방향으로 조금, 땅으로 세게a.setEffectiveWeight(0);PM.ac.setEffectiveWeight(1);
+  const pk=at(PX.pick),r0=at(PX.rel-.03),r1=at(PX.rel);PX.v0=r1.clone().sub(r0).divideScalar(.03).multiplyScalar(.15);PX.v0.y=-450;a.setEffectiveWeight(0);PM.ac.setEffectiveWeight(1);   // 던지는 빠르기: 손 방향으로 조금, 땅으로 세게
   PX.home.set(pk.x,3,pk.z);
   const bag=PX.bag=new T3.Mesh(new T3.SphereGeometry(1,12,8),MS(0xefece4,{roughness:.95}));bag.scale.set(7,3,5);bag.castShadow=true;PM.o.add(bag);
   const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
@@ -894,7 +894,7 @@ function showCard(){
   const csr=cur.cs?[['배트',cur.cs.m>0?`기준선을 ${Math.round(cur.cs.m)}도 넘음`:`기준선 ${Math.round(-cur.cs.m)}도 전에 멈춤`]]:[],nm2=x=>cur.cs?(x==='S'?'스윙':'노스윙'):nm(x);
   $('cRows').innerHTML=[['구종',`${rec.ty} ${rec.kmh}km/h`],['실제',nm2(rec.truth)],['내 판정',nm2(rec.call)],...csr,['위치',where()]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('card').classList.toggle('cR',cur.side==='R');$('card').classList.toggle('cL',cur.side==='L');
-  $('bN').textContent=idx>=N?'결과 보기':'다음 공';drawMini();$('card').classList.add('on');if(st==='paused'&&before)before.st='card';else{st='card';if(!rec.ok){if(rec.truth==='B')rxStart(cur.cs?.06:missSev());else pxStart(cur.cs?(cur.cs.m>=18?.1:0):missSev())}}   // 볼을 스트라이크로 잡으면 타자가, 스트라이크를 볼로 잡으면 투수가 반응$('bR').textContent=cur.cs?'판독 영상':'느리게 보기';ctrl('next');$('bN').disabled=$('bR').disabled=false;
+  $('bN').textContent=idx>=N?'결과 보기':'다음 공';drawMini();$('card').classList.add('on');if(st==='paused'&&before)before.st='card';else{st='card';if(!rec.ok){if(rec.truth==='B')rxStart(cur.cs?.06:missSev());else pxStart(cur.cs?(cur.cs.m>=18?.1:0):missSev())}}$('bR').textContent=cur.cs?'판독 영상':'느리게 보기';ctrl('next');$('bN').disabled=$('bR').disabled=false;   // 오심 반응: 볼을 스트라이크로 잡으면 타자, 스트라이크를 볼로 잡으면 투수
 }
 function drawMini(){
   const c=$('mini'),x=c.getContext('2d'),w=c.width,h=c.height,sc=w/1.0,cy=(cur.zb+cur.zt)/2,X=v=>w/2+v*sc,Y=v=>h/2-(v-cy)*sc;

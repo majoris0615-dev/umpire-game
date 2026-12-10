@@ -821,13 +821,15 @@ function getBest(d){try{return +localStorage.getItem(bestKey(d))||0}catch(e){ret
 function setBest(d,v){try{localStorage.setItem(bestKey(d),v)}catch(e){}}
 function showBest(){const b=getBest(diff);$('best').textContent=b?`${DIFF[diff].name} 최고 기록: ${b}%`:''}
 $('diffs').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;document.querySelectorAll('#diffs button').forEach(x=>x.classList.toggle('on',x===b));showBest()};
-function setBtns(on){enabled=on;$('bB').disabled=!on;$('bS').disabled=!on}
+function setBtns(on){enabled=on;$('bB').disabled=!on;$('bS').disabled=!on;if(on)btnLab(cur&&cur.cs)}
+// 체크스윙 공은 휘두른 뒤 버튼이 켜질 때 노스윙/스윙으로 바뀜 (노스윙은 볼, 스윙은 스트라이크로 처리)
+function btnLab(c){$('bB').firstChild.nodeValue=c?'노스윙':'볼';$('bS').firstChild.nodeValue=c?'스윙':'스트라이크'}
 function ctrl(mode){const nx=mode==='next';$('bB').hidden=nx;$('bS').hidden=nx;$('bR').hidden=!nx;$('bN').hidden=!nx}
 function hud(){$('cnt').textContent=`${Math.min(idx,N)} / ${N}`;$('ok').textContent=recs.filter(r=>r.ok).length}
 function start(){if($('start').disabled)return;audio();if(ac&&ac.state==='suspended')ac.resume();recs=[];idx=0;RX.used=false;CS.n=0;$('menu').classList.remove('on');$('res').classList.remove('on');next()}
 function next(){
   if(idx>=N){results();return}
-  idx++;cur=genPitch();addCS(cur);setCam();maskPos();caught=false;rec=null;st='live';t0=performance.now();setBtns(false);ctrl('judge');rxStop();document.body.classList.toggle('batL',cur.side==='L');
+  idx++;cur=genPitch();addCS(cur);setCam();maskPos();caught=false;rec=null;st='live';t0=performance.now();setBtns(false);btnLab(false);ctrl('judge');rxStop();document.body.classList.toggle('batL',cur.side==='L');
   $('card').classList.remove('on');$('speed').classList.remove('on');hud();
   $('ht').textContent=`타자 ${Math.round(cur.h*100)}cm ${cur.side==='R'?'우타':'좌타'}  투수 ${cur.hand==='R'?'우투':'좌투'}`;
 }
@@ -845,7 +847,7 @@ function judge(call){
   if(!enabled||st!=='live')return;setBtns(false);
   const rt=(performance.now()-t0)/1000-WIND-cur.tEnd;
   rec={ty:cur.ty.name,kmh:cur.kmh,truth:cur.truth,call,ok:call===cur.truth,cat:cur.cat,cs:!!cur.cs,rt,mx:cur.mid.x,my:(cur.mid.y-cur.zb)/(cur.zt-cur.zb),bh:cur.zt-cur.zb};recs.push(rec);hud();
-  const ce=$('call');ce.textContent=call==='S'?'스트라이크!':'볼';ce.style.color=call==='S'?'#f2b01e':'#3fd17c';ce.classList.add('on');
+  const ce=$('call');ce.textContent=cur.cs?(call==='S'?'스윙!':'노스윙'):call==='S'?'스트라이크!':'볼';ce.style.color=call==='S'?'#f2b01e':'#3fd17c';ce.classList.add('on');
   setTimeout(()=>ce.classList.remove('on'),650);
   st='after';setTimeout(showCard,450);
 }
@@ -853,8 +855,8 @@ function showCard(){
   if(st==='menu')return;
   const b=$('cBadge');b.textContent=rec.ok?'정답':'오심';b.className='badge '+(rec.ok?'ok':'ng');
   const nm=x=>x==='S'?'스트라이크':'볼';
-  const csr=cur.cs?[['스윙',cur.cs.m>0?`돌았음 (기준선을 ${Math.round(cur.cs.m)}도 넘음)`:`안 돌았음 (기준선 ${Math.round(-cur.cs.m)}도 전에 멈춤)`]]:[];
-  $('cRows').innerHTML=[['구종',`${rec.ty} ${rec.kmh}km/h`],['실제',nm(rec.truth)+(cur.cs&&cur.cs.m>0?' (스윙)':'')],['내 판정',nm(rec.call)],...csr,['위치',where()]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  const csr=cur.cs?[['배트',cur.cs.m>0?`기준선을 ${Math.round(cur.cs.m)}도 넘음`:`기준선 ${Math.round(-cur.cs.m)}도 전에 멈춤`]]:[],nm2=x=>cur.cs?(x==='S'?'스윙':'노스윙'):nm(x);
+  $('cRows').innerHTML=[['구종',`${rec.ty} ${rec.kmh}km/h`],['실제',nm2(rec.truth)],['내 판정',nm2(rec.call)],...csr,['위치',where()]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('card').classList.toggle('cR',cur.side==='R');$('card').classList.toggle('cL',cur.side==='L');
   $('bN').textContent=idx>=N?'결과 보기':'다음 공';drawMini();$('card').classList.add('on');if(st==='paused'&&before)before.st='card';else{st='card';if(!rec.ok){if(!cur.cs)rxStart(missSev());else if(rec.truth==='B')rxStart(.06)}}$('bR').textContent=cur.cs?'판독 영상':'느리게 보기';ctrl('next');$('bN').disabled=$('bR').disabled=false;
 }

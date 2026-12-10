@@ -42,6 +42,7 @@ button:disabled{opacity:.35;cursor:default}
 #speed.on{opacity:1}
 #call{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);font:400 clamp(40px,9vw,72px)/1 "Black Han Sans",sans-serif;opacity:0;transition:all .18s;text-shadow:0 4px 18px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap}
 #call.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.smokeGo{position:absolute;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));padding:7px 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(10,14,24,.6);color:#cfd6e4;font-size:13px;text-decoration:none}   /* 친구가 만든 디지털 흡연장(smoke/)으로 가는 구석 링크 */
 .ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,12,.72)}
 .ov.on{display:flex}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(100%,460px);max-height:100%;overflow:auto}
@@ -114,6 +115,7 @@ button:disabled{opacity:.35;cursor:default}
       </div>
     </div>
     <div class="ov on" id="menu">
+      <a class="smokeGo" href="smoke/">흡연하러 가기</a>
       <div class="box">
         <h2>심판 게임</h2>
         <p>포수 뒤 주심 자리에서 공을 보고 스트라이크와 볼을 판정하세요. 한 판은 10구입니다.</p>

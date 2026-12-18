@@ -17,7 +17,7 @@
  // 판정, 카드, 판독 영상
  judge('B');await sl(600);await at(99);shot('카드 '+st);window.L('카드: '+$('cRows').innerText.replace(/\n/g,' | ')+' 상태 '+st);
  window.__T=0;await fr();$('bR').click();window.L('판독 시작 '+st);
- for(const r of [.5,1.6,2.6,3.6]){await at(r);shot('판독 '+r+'s '+st)}
+ for(const r of [.5,1.6,2.6,3.6]){window.__T=r*1000;await fr();await fr();shot('판독 '+r+'s '+st)}
  await at(30);window.L('판독 끝 '+st+' 카드 '+$('card').classList.contains('on'));
  O.width=CW*COLS;O.height=CH*Math.ceil(shots.length/COLS);const o=O.getContext('2d');shots.forEach((c,i)=>o.drawImage(c,(i%COLS)*CW,Math.floor(i/COLS)*CH));
  await fetch('/log',{method:'POST',body:'IMG '+O.toDataURL('image/jpeg',.8)});

@@ -27,7 +27,7 @@ try{
   await S('run','Fast Run',0);                     // 주자 질주(제자리, 반복)
   await S('jog','Jogging',0);                      // 감속 뒤 조깅(반복, 이동은 root에서 뺌)
   await S('scoop','Goalkeeper Scoop',.2,1.15);     // 내야수 땅볼 포구
-  await S('pass','Quarterback Pass',4.85,5.9);     // 내야수 송구: 팔을 벌리고 기다리는 앞부분은 빼고 내딛기부터(5.47초쯤 공을 놓음)
+  await S('pass','Quarterback Pass',5.1,5.9);      // 내야수 송구: 팔을 벌리고 기다리는 앞부분과 길게 내딛는 부분은 빼고 팔을 뒤로 빼는 데서부터(5.47초쯤 공을 놓음)
   await S('jump','Goalkeeper Catch',.15,1.7);      // 1루수 점프 포구
   await S('idle','Goalkeeper Idle',0,undefined,true);   // 내야수 준비 자세: 숙이고 좌우로 체중 옮기기(반복). 엉덩이 좌우 흔들림은 그대로 둠(빼면 발이 미끄러짐)
   await S('ready','Goalkeeper Catch',0,0);         // 1루수 준비 자세(한 장면)

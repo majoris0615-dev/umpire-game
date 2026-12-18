@@ -7,14 +7,14 @@ const key=n=>n.replace(/^mixamorig\d*:?/,'');
 const L=new FBXLoader(),F={};
 async function load(n){if(!F[n])F[n]=await L.loadAsync('/models/'+encodeURIComponent(n)+'.fbx');return F[n]}
 const clipOf=o=>o.animations.find(a=>a.tracks.length);
-function pack(clip,t0,t1){const out=[],root={t:[],x:[],z:[]},one=t1-t0<.01;
+function pack(clip,t0,t1,keep){const out=[],root={t:[],x:[],z:[]},one=t1-t0<.01;
   for(const tr of clip.tracks){const k=key(tr.name.split('.')[0]),prop=tr.name.split('.').pop();
     if(prop==='scale'||(prop==='position'&&k!=='Hips'))continue;
     const sz=tr.getValueSize(),T=[],Vv=[];let p0=null;
     if(!one)for(let i=0;i<tr.times.length;i++){const t=tr.times[i];if(t<t0-1e-4||t>t1+1e-4)continue;T.push(+(t-t0).toFixed(4));const v=Array.from(tr.values.slice(i*sz,i*sz+sz));
-      if(prop==='position'){if(!p0)p0=v.slice();root.t.push(+(t-t0).toFixed(4));root.x.push(+(v[0]-p0[0]).toFixed(1));root.z.push(+(v[2]-p0[2]).toFixed(1));v[0]=0;v[2]=0}
+      if(prop==='position'){if(!p0)p0=v.slice();root.t.push(+(t-t0).toFixed(4));root.x.push(+(v[0]-p0[0]).toFixed(1));root.z.push(+(v[2]-p0[2]).toFixed(1));if(!keep){v[0]=0;v[2]=0}}
       Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
-    if(!T.length){T.push(0);const v=Array.from(tr.createInterpolant().evaluate(t0));if(prop==='position'){v[0]=0;v[2]=0}Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
+    if(!T.length){T.push(0);const v=Array.from(tr.createInterpolant().evaluate(t0));if(prop==='position'&&!keep){v[0]=0;v[2]=0}Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
     out.push({n:k,p:prop,t:T,v:Vv})}
   return{d:+Math.max(t1-t0,.001).toFixed(3),tr:out,root}}
 // 측정: 동작 하나를 30분의 1초마다 돌려 뼈 위치(cm, 동작 원점 기준)를 봄
@@ -23,12 +23,13 @@ async function probe(name,fn){const o=await load(name),c=clipOf(o),B={};o.traver
   const at=t=>{mx.setTime(Math.min(t,c.duration-1e-3));o.updateMatrixWorld(true)};return fn({at,P,d:c.duration})}
 const f1=v=>v.toArray().map(x=>x.toFixed(1)).join(',');
 try{
-  const J={},S=async(n,f,a,b)=>{const c=clipOf(await load(f));J[n]=pack(c,a,b??c.duration-1e-3);await log(n+' '+J[n].d+'s 이동 x'+(J[n].root.x.at(-1)??0)+' z'+(J[n].root.z.at(-1)??0))};
+  const J={},S=async(n,f,a,b,keep)=>{const c=clipOf(await load(f));J[n]=pack(c,a,b??c.duration-1e-3,keep);await log(n+' '+J[n].d+'s 이동 x'+(J[n].root.x.at(-1)??0)+' z'+(J[n].root.z.at(-1)??0))};
   await S('run','Fast Run',0);                     // 주자 질주(제자리, 반복)
   await S('jog','Jogging',0);                      // 감속 뒤 조깅(반복, 이동은 root에서 뺌)
   await S('scoop','Goalkeeper Scoop',.2,1.15);     // 내야수 땅볼 포구
   await S('pass','Quarterback Pass',4.85,5.9);     // 내야수 송구: 팔을 벌리고 기다리는 앞부분은 빼고 내딛기부터(5.47초쯤 공을 놓음)
   await S('jump','Goalkeeper Catch',.15,1.7);      // 1루수 점프 포구
+  await S('idle','Goalkeeper Idle',0,undefined,true);   // 내야수 준비 자세: 숙이고 좌우로 체중 옮기기(반복). 엉덩이 좌우 흔들림은 그대로 둠(빼면 발이 미끄러짐)
   await S('ready','Goalkeeper Catch',0,0);         // 1루수 준비 자세(한 장면)
   await S('reach','Reaching Out',3.99,3.99);       // 팔을 앞으로 뻗은 자세(한 장면, 팔과 어깨만 씀)
   await S('point','Goalkeeper Directing',3.03,3.03);  // 팔을 높이 뻗은 자세(한 장면)

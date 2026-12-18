@@ -909,7 +909,7 @@ function fbLoad(){if(FB.ld)return FB.ld;if(!MD.ok)return Promise.reject(new Erro
       for(const n of names)act(n,n);
       if(split){act('readyB','ready',k=>!ARM(k));act('readyA','ready',ARM);act('reachA','reach',ARM);act('pointA','point',ARM)}
       return P};
-    FB.R=one(BM,['run','jog']);FB.F=one(PM,['scoop','pass','run','ready']);FB.B=one(PM,['jump'],true);
+    FB.R=one(BM,['run','jog']);FB.F=one(PM,['scoop','pass','run','idle']);FB.B=one(PM,['jump'],true);
     const hm=MS(0x0e4fa8,{roughness:.3,metalness:.15});onHead(FB.R,(g,P)=>MD.hgeo?g.add(helmetModel(P,MD.hgeo,hm)):helmetG(g,hm,1,P));
     onHead(FB.F,(g,P)=>capG(g,mNavy,P));onHead(FB.B,(g,P)=>capG(g,mNavy,P));
     const glv=(P,hand)=>{let g;if(MD.mg){g=gloveModel(MD.mg,MS(0x4a2812,{roughness:.55}),27,PGLV.ry);g.position.set(...PGLV.pos);g.rotation.x=PGLV.rx}else{g=blob(1,mGlv,[.06,.1,.035]);g.scale.multiplyScalar(100);g.position.set(0,8,2)}P.B[hand].add(g);return g};
@@ -922,12 +922,12 @@ function fbW(P,w){for(const n in P.A)P.A[n].setEffectiveWeight(w[n]||0)}
 function fbDelta(P,yaw,q,out){const o=P.o,y0=o.rotation.y;o.rotation.y=yaw;o.updateMatrixWorld(true);const hp=P.B.Hips.parent;hp.localToWorld(out.set(q[0],0,q[1]));hp.localToWorld(fC.set(0,0,0));out.sub(fC);o.rotation.y=y0;o.updateMatrixWorld(true);return out}
 // 내야수: 홈 쪽을 보고 달려들어 땅볼을 퍼 올린 뒤, 1루 쪽으로 돌며 던짐
 function fbPoseF(c,t){const P=FB.F,o=P.o,aS=P.A.scoop,aT=P.A.pass,aR=P.A.run,sl=clamp(t*FS.rS,0,aS.d-1e-3),tl=clamp((t-c.tP0)*FS.rT,0,aT.d-1e-3),w=s01((t-c.tP0)/.15);
-  const cs=clamp(-t,0,FS.cT),rw=s01((FS.cT+.25+t)/.25)*(1-s01((t+.14)/.14));aR.time=((FS.cT-cs)*.8)%aR.d;const r2=s01((t+.45)/.3);P.A.ready.time=0;
-  const lo=t<-.6?.4:0;aS.time=lo?.33:sl;aT.time=tl;fbW(P,{scoop:(1-w)*(1-rw)*(r2+lo*(1-r2)),ready:(1-rw)*(1-r2)*(1-lo),pass:w,run:rw});o.rotation.set(0,c.yS+(c.yT-c.yS)*s01((t-c.tP0)/.25),0);o.scale.setScalar(.01*c.fs);o.position.set(0,0,0);   // 기다릴 때는 골키퍼 준비 자세에 퍼 올리기 중 숙인 자세를 섞어 몸을 낮춤
+  const cs=clamp(-t,0,FS.cT),rw=s01((FS.cT+.25+t)/.25)*(1-s01((t+.14)/.14));aR.time=((FS.cT-cs)*.8)%aR.d;const r2=s01((t+.45)/.3),aI=P.A.idle;aI.time=(((c.iph||0)+t-(c.t00||0))%aI.d+aI.d)%aI.d;
+  aS.time=sl;aT.time=tl;fbW(P,{scoop:(1-w)*(1-rw)*r2,idle:(1-rw)*(1-r2),pass:w,run:rw});o.rotation.set(0,c.yS+(c.yT-c.yS)*s01((t-c.tP0)/.25),0);o.scale.setScalar(.01*c.fs);o.position.set(0,0,0);   // 기다릴 때는 Goalkeeper Idle(숙이고 좌우로 체중 옮기기)
   const d=fbDelta(P,c.yS,rootAt(aS,sl),fB2.set(0,0,0)).clone();if(t>c.tP0)d.add(fbDelta(P,c.yT,rootAt(aT,tl),fB2));
   o.position.copy(V(c.fp.x,0,c.fp.z)).add(d);if(cs>0)o.position.addScaledVector(c.gu,cs*FS.cv*(1-cs/FS.cT/2));
-  const sw=1-s01((t+FS.cT+.1)/.3);if(sw>0){const ph=(t-c.t00)*2*Math.PI*.9,sp=Math.exp(-(((t-c.tH+.05)/.09)**2));fC.set(Math.cos(c.yS),0,-Math.sin(c.yS));o.position.addScaledVector(fC,.05*Math.sin(ph)*sw);o.position.y+=(.012*Math.abs(Math.cos(ph))+.06*sp)*sw}   // 준비 자세에서 좌우로 체중을 옮기며 건들거리다 칠 때 살짝 뜀(스플릿 스텝)
-  P.mx.update(0);if(sw>0){const ph=(t-c.t00)*2*Math.PI*.9;P.B.Hips.rotation.z+=.06*Math.sin(ph)*sw;P.B.Spine.rotation.z-=.04*Math.sin(ph)*sw}o.updateMatrixWorld(true)}
+  const sw=1-s01((t+FS.cT+.1)/.3);if(sw>0)o.position.y+=.05*Math.exp(-(((t-c.tH+.05)/.09)**2))*sw;   // 칠 때 살짝 뜀(스플릿 스텝)
+  P.mx.update(0);o.updateMatrixWorld(true)}
 // 1루수: 베이스를 밟고 내야수를 봄. 보통은 받기 직전에 팔만 뻗고(정상: 앞으로, 높은 송구: 위로), 점프 포구는 동작 그대로, 발 떨어짐은 송구 쪽으로 몸을 옮겼다가 돌아와 다시 밟음
 function fbPoseB(c,t){const P=FB.B,o=P.o;
   if(c.kind==='jump'){const k=s01((t-c.tJ+.06)/.12);P.A.jump.time=clamp(t-c.tJ,0,P.A.jump.d-1e-3);fbW(P,{readyB:1-k,readyA:1-k,jump:k})}
@@ -970,7 +970,7 @@ function fbGen(sp){const ss=R()<.6,fp=ss?{x:rnd(-10.5,-7),z:rnd(31,34.5)}:{x:rnd
   c.tO=c.kind==='jump'?c.tJ+JP.land:c.kind==='off'?c.tB+rnd(.05,.22):c.tB;
   const d=+(R()<.55?rnd(.01,.05):rnd(.05,.12)).toFixed(2),out=R()<.5;c.tF=out?c.tO+d:c.tO-d;c.d=d;c.truth=out?'O':'S';
   c.tEnd=Math.max(c.tO,c.tF)+.08;
-  {const D=c.G.clone().setY(0).length(),Tg=clamp(c.tC-(c.tF-rnd(3.95,4.3)),1.6,2.8);c.tH=c.tC-Tg;c.t00=c.tH-rnd(1.1,1.5);c.gv0=2*D/Tg-Math.min(10,D/Tg*.8)}   // 땅볼: 친 때부터 주자 도착까지 실제처럼 4초 안팎이 되게 굴러오는 시간을 정함
+  {const D=c.G.clone().setY(0).length(),Tg=clamp(c.tC-(c.tF-rnd(3.95,4.3)),1.6,2.8);c.tH=c.tC-Tg;c.t00=c.tH-rnd(1.1,1.5);c.iph=rnd(0,4.6);c.gv0=2*D/Tg-Math.min(10,D/Tg*.8)}   // 땅볼: 친 때부터 주자 도착까지 실제처럼 4초 안팎이 되게 굴러오는 시간을 정함
   {const D=FBASE.x*Math.SQRT2-.9,A=1;c.rv=clamp(D/(c.tF-(c.tH+.3)-A/2),7,8.8);c.ts=c.tF-(A/2+D/c.rv);c.rD=D}   // 주자: 친 뒤 0.3초쯤 타석에서 출발, 1초 동안 빨라져 일정한 속도로
   // 1루심 자리: 베이스에서 송구 방향과 직각으로 6m(베이스 너머, 페어 지역). 처음엔 내야수를 보다가 공을 놓는 순간 베이스 쪽으로 고개를 돌림
   const tx=FBASE.x-c.fp.x,tz=FBASE.z-c.fp.z,tl=Math.hypot(tx,tz);let px=-tz/tl,pz=tx/tl;if(px+pz<0){px=-px;pz=-pz}if(pz-px<.5){px=.405;pz=.914}c.U={x:FBASE.x+px*6,z:FBASE.z+pz*6};   // 베이스 너머 쪽 직각. 2루수 땅볼처럼 그 자리가 주자가 지나가는 길에 가까우면 유격수 땅볼 때 자리(파울선에서 2.2m)로

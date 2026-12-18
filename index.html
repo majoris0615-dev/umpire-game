@@ -161,7 +161,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
           <div><span>1루심</span>공을 쥔 1루수가 베이스를 밟고 있을 때 주자 발이 늦게 닿으면 아웃, 먼저 닿으면 세이프</div>
           <div><span>소리</span>공이 글러브에 들어가는 소리와 발이 베이스를 밟는 소리</div>
         </div>
-        <div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경</div>
+        <div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경<br>효과음: <a href="https://freesound.org/s/816984/" target="_blank" rel="noopener">Catching a baseball glove</a> by luisa_sanchez, <a href="https://freesound.org/s/637200/" target="_blank" rel="noopener">Baseball bat wood drop</a> by kyles, CC0</div>
         <button class="go" id="infoClose">닫기</button>
       </div>
     </div>
@@ -800,14 +800,14 @@ function rxBat(rx,k,s){const B=BM.B;grip(B,'Right',ob);across(B,'Right',od).norm
   rv1.copy(ob).addScaledVector(od,-.095*s);bBase.lerp(rv1,k);rv1.copy(ob).addScaledVector(od,.78*s);bTip.lerp(rv1,k)}
 // 내려치는 도중(0.52초) 손을 떠난 배트: 투수 쪽 발 앞으로 날아가 땅에 튀고 구르다 멈춤. 모델 좌표(1 = 1cm×키 비율)로 미리 계산
 function rxThrow(rx,now){const tr=(now-rx.t0)/1000;if(tr<RX.rel)return;if(!rx.sim)rx.sim=batSim(bBase,bTip,rx.a2,cur.h/1.78);
-  const f=rx.sim[Math.min(rx.sim.length-1,Math.floor((tr-RX.rel)*120))];bBase.copy(f[0]);bTip.copy(f[1])}
+  const fi=Math.floor((tr-RX.rel)*120),f=rx.sim[Math.min(rx.sim.length-1,fi)];if(!rx.snd&&rx.sim.hit!=null&&fi>=rx.sim.hit){rx.snd=1;batDrop(1)}bBase.copy(f[0]);bTip.copy(f[1])}
 function batSim(b,t,a,s){const c=b.clone().add(t).multiplyScalar(.5),d=t.clone().sub(b),h=d.length()/2,R0=3.3/s,g=980/s,dt=1/120,out=[];d.normalize();
   const v=new T3.Vector3(Math.sin(a),0,Math.cos(a)).multiplyScalar(60/s).add(new T3.Vector3(0,-320/s,0));   // 발 앞에 내리꽂듯이
   const ax=d.clone().cross(v).normalize();let w=7,rest=false;
   for(let n=0;n<300;n++){
     if(!rest){v.y-=g*dt;c.addScaledVector(v,dt);d.applyAxisAngle(ax,w*dt);
       const low=c.y-Math.abs(d.y)*h-R0;
-      if(low<0){c.y-=low;if(v.y<0)v.y*=-.3;v.x*=.9;v.z*=.9;w*=.7;d.y*=.6;d.normalize()}
+      if(low<0){if(out.hit==null)out.hit=out.length;c.y-=low;if(v.y<0)v.y*=-.3;v.x*=.9;v.z*=.9;w*=.7;d.y*=.6;d.normalize()}
       if(c.y-Math.abs(d.y)*h-R0<.5/s&&v.length()<25/s){rest=true;d.y=0;d.normalize();c.y=R0}}
     out.push([c.clone().addScaledVector(d,-h),c.clone().addScaledVector(d,h)])}
   return out}
@@ -896,7 +896,7 @@ wrap.addEventListener('pointerdown',()=>{if(st==='brawl'&&BC.cur&&performance.no
 // 선수 셋: 내야수(유격수나 2루수, 땅볼 포구 뒤 송구), 1루수(좌우를 뒤집어 왼손 글러브, 팔 자세만 덧씌워 받음), 주자(타자 팀 흰 유니폼, 질주 뒤 조깅으로 감속). 동작은 1루심을 처음 고를 때 따로 받음
 let role='plate';
 const FB={ok:false,ld:null,F:null,B:null,R:null,ball:null,spec:{}};
-const FBASE={x:19.4,z:19.4},FS={rS:1.3,rT:1.45,cS:.54,rel:1.17,dS:.95},RN={v:7.5,rate:1.15,plant:.205},JP={catch:.7,land:1.1};   // 포구, 송구 재생 빠르기와 동작 안 시각(포구 순간, 공 놓는 순간), 주자 속도(초속 m)와 왼발 디딤 순간, 점프 포구의 잡는 순간과 착지
+const FBASE={x:19.4,z:19.4},FS={rS:1.3,rT:.85,cS:.54,rel:.62,dS:.95,cv:4.2,cT:.85},RN={v:7.5,rate:1.15,plant:.205},JP={catch:.7,land:1.1};   // 포구, 송구 재생 빠르기와 동작 안 시각(포구 순간, 공 놓는 순간), 주자 속도(초속 m)와 왼발 디딤 순간, 점프 포구의 잡는 순간과 착지
 const fA=new T3.Vector3(),fB2=new T3.Vector3(),fC=new T3.Vector3(),fQ=new T3.Quaternion(),fQ2=new T3.Quaternion(),fM=new T3.Matrix4();
 const ARM=n=>/^Right(Shoulder|Arm|ForeArm|Hand)/.test(n);   // 팔 자세만 덧씌울 뼈. 1루수는 좌우를 뒤집어 써서 화면에서는 왼팔(글러브 손)
 const fyaw=(p,q)=>Math.atan2(q.x-p.x,-(q.z-p.z));
@@ -909,7 +909,7 @@ function fbLoad(){if(FB.ld)return FB.ld;if(!MD.ok)return Promise.reject(new Erro
       for(const n of names)act(n,n);
       if(split){act('readyB','ready',k=>!ARM(k));act('readyA','ready',ARM);act('reachA','reach',ARM);act('pointA','point',ARM)}
       return P};
-    FB.R=one(BM,['run','jog']);FB.F=one(PM,['scoop','pass']);FB.B=one(PM,['jump'],true);
+    FB.R=one(BM,['run','jog']);FB.F=one(PM,['scoop','pass','run']);FB.B=one(PM,['jump'],true);
     const hm=MS(0x0e4fa8,{roughness:.3,metalness:.15});onHead(FB.R,(g,P)=>MD.hgeo?g.add(helmetModel(P,MD.hgeo,hm)):helmetG(g,hm,1,P));
     onHead(FB.F,(g,P)=>capG(g,mNavy,P));onHead(FB.B,(g,P)=>capG(g,mNavy,P));
     const glv=(P,hand)=>{let g;if(MD.mg){g=gloveModel(MD.mg,MS(0x4a2812,{roughness:.55}),27,PGLV.ry);g.position.set(...PGLV.pos);g.rotation.x=PGLV.rx}else{g=blob(1,mGlv,[.06,.1,.035]);g.scale.multiplyScalar(100);g.position.set(0,8,2)}P.B[hand].add(g);return g};
@@ -921,10 +921,11 @@ function fbW(P,w){for(const n in P.A)P.A[n].setEffectiveWeight(w[n]||0)}
 // 엉덩이 이동(동작 파일 root, cm)을 정해진 방향으로 놓았을 때의 경기장 이동량. 포구와 송구는 서로 다른 방향을 보므로 따로 계산
 function fbDelta(P,yaw,q,out){const o=P.o,y0=o.rotation.y;o.rotation.y=yaw;o.updateMatrixWorld(true);const hp=P.B.Hips.parent;hp.localToWorld(out.set(q[0],0,q[1]));hp.localToWorld(fC.set(0,0,0));out.sub(fC);o.rotation.y=y0;o.updateMatrixWorld(true);return out}
 // 내야수: 홈 쪽을 보고 달려들어 땅볼을 퍼 올린 뒤, 1루 쪽으로 돌며 던짐
-function fbPoseF(c,t){const P=FB.F,o=P.o,aS=P.A.scoop,aT=P.A.pass,sl=clamp(t*FS.rS,0,aS.d-1e-3),tl=clamp((t-c.tP0)*FS.rT,0,aT.d-1e-3),w=s01((t-c.tP0)/.15);
-  aS.time=sl;aT.time=tl;fbW(P,{scoop:1-w,pass:w});o.rotation.set(0,c.yS+(c.yT-c.yS)*s01((t-c.tP0)/.25),0);o.scale.setScalar(.01*c.fs);o.position.set(0,0,0);
+function fbPoseF(c,t){const P=FB.F,o=P.o,aS=P.A.scoop,aT=P.A.pass,aR=P.A.run,sl=clamp(t*FS.rS,0,aS.d-1e-3),tl=clamp((t-c.tP0)*FS.rT,0,aT.d-1e-3),w=s01((t-c.tP0)/.15);
+  const cs=clamp(-t,0,FS.cT),rw=s01((FS.cT+.25+t)/.25)*(1-s01((t+.14)/.14));aR.time=((FS.cT-cs)*.8)%aR.d;
+  aS.time=sl;aT.time=tl;fbW(P,{scoop:(1-w)*(1-rw),pass:w,run:rw});o.rotation.set(0,c.yS+(c.yT-c.yS)*s01((t-c.tP0)/.25),0);o.scale.setScalar(.01*c.fs);o.position.set(0,0,0);
   const d=fbDelta(P,c.yS,rootAt(aS,sl),fB2.set(0,0,0)).clone();if(t>c.tP0)d.add(fbDelta(P,c.yT,rootAt(aT,tl),fB2));
-  o.position.copy(V(c.fp.x,0,c.fp.z)).add(d);P.mx.update(0);o.updateMatrixWorld(true)}
+  o.position.copy(V(c.fp.x,0,c.fp.z)).add(d);if(cs>0)o.position.addScaledVector(c.gu,cs*FS.cv*(1-cs/FS.cT/2));P.mx.update(0);o.updateMatrixWorld(true)}
 // 1루수: 베이스를 밟고 내야수를 봄. 보통은 받기 직전에 팔만 뻗고(정상: 앞으로, 높은 송구: 위로), 점프 포구는 동작 그대로, 발 떨어짐은 송구 쪽으로 몸을 옮겼다가 돌아와 다시 밟음
 function fbPoseB(c,t){const P=FB.B,o=P.o;
   if(c.kind==='jump'){const k=s01((t-c.tJ+.06)/.12);P.A.jump.time=clamp(t-c.tJ,0,P.A.jump.d-1e-3);fbW(P,{readyB:1-k,readyA:1-k,jump:k})}
@@ -933,19 +934,24 @@ function fbPoseB(c,t){const P=FB.B,o=P.o;
   o.position.copy(V(c.bp.x+c.ox*off,0,c.bp.z+c.oz*off));o.rotation.set(0,c.yB,0);o.scale.set(-.01*c.bs,.01*c.bs,.01*c.bs);P.mx.update(0);o.updateMatrixWorld(true)}
 // 주자: 베이스까지 일정 속도, 왼발이 tF에 베이스의 파울 쪽 절반을 밟게 걸음 위상과 길을 맞춤(1루수는 페어 쪽 모서리를 밟아 서로 부딪히지 않게). 지나서는 1.6초 동안 감속하며 조깅으로 바뀜
 function fbPoseR(c,t){const P=FB.R,o=P.o,aR=P.A.run,aJ=P.A.jog,dt=t-c.tF,T=1.6,v1=2.3,r1=.8;let s,ph;
-  if(dt<=0){s=RN.v*dt;ph=RN.plant+RN.rate*dt}else{const u=Math.min(dt,T);s=RN.v*u-(RN.v-v1)*u*u/(2*T)+v1*Math.max(0,dt-T);ph=RN.plant+RN.rate*u-(RN.rate-r1)*u*u/(2*T)+r1*Math.max(0,dt-T)}
+  if(dt<=0){const v=c.rv,A=1,tau=t-c.ts;s=tau<=0?-c.rD:tau<A?-c.rD+v*tau*tau/(2*A):Math.min(0,-c.rD+v*A/2+v*(tau-A));ph=RN.plant+RN.rate*c.rv/RN.v*s/c.rv}else{const u=Math.min(dt,T),r0=RN.rate*c.rv/RN.v;s=c.rv*u-(c.rv-v1)*u*u/(2*T)+v1*Math.max(0,dt-T);ph=RN.plant+r0*u-(r0-r1)*u*u/(2*T)+r1*Math.max(0,dt-T)}
   const k=s01((dt-.4)/1);aR.time=((ph%aR.d)+aR.d)%aR.d;aJ.time=Math.max(0,dt)*1.1%aJ.d;fbW(P,{run:1-k,jog:k});
   const lat=s<0?.19+.16*clamp(-s/5,0,1):.19+.16*clamp(s/8,0,1),dx=Math.SQRT1_2,nx=Math.SQRT1_2;
   o.position.copy(V(FBASE.x+dx*s+nx*lat,0,FBASE.z+dx*s-nx*lat));o.rotation.set(0,fyaw({x:0,z:0},FBASE),0);o.scale.setScalar(.01*c.rs);P.mx.update(0);o.updateMatrixWorld(true)}
 function fbGlove(P,out){return P.glv.getWorldPosition(out)}
 // 공: 땅볼로 굴러와 내야수 손에, 송구는 공 놓는 자리에서 1루수 글러브까지 포물선, 그 뒤로는 글러브 안
 function fbBall(c,t){const b=FB.ball;b.visible=true;
-  if(t<c.tC){const u=c.tC-t,e=Math.min(1,u/.12);b.position.copy(c.G).addScaledVector(c.gu,-u*22);b.position.y=c.G.y*(1-e)+BR*e+Math.abs(Math.sin(u*7))*.28*Math.min(1,u*1.5)}
+  if(t<c.tH)b.visible=false;
+  else if(t<c.tC){const T=c.tC-c.tH,tau=t-c.tH,D=c.G.clone().setY(0).length(),v0=c.gv0,a=2*(v0*T-D)/(T*T),sD=Math.min(D,v0*tau-a*tau*tau/2),f=sD/D,u=c.tC-t,e=Math.min(1,u/.12);
+    b.position.copy(c.gu).multiplyScalar(sD);let y=BR;for(const h of FB.hops)if(f>=h[0]&&f<h[1]){const q=(f-h[0])/(h[1]-h[0]);y=BR+(h[3]-BR)*(1-q)+h[2]*4*q*(1-q)}
+    b.position.y=c.G.y*(1-e)+y*e}
   else if(t<c.tR)ballInHand(FB.F,b.position);
   else if(t<c.tB){const u=(t-c.tR)/(c.tB-c.tR);b.position.lerpVectors(c.Rp,c.Gt,u);b.position.y+=4*c.arc*u*(1-u)}
   else fbGlove(FB.B,b.position);
   b.rotation.x+=.3}
 // 한 플레이 정하기 (sp: 특이 상황 'jump' 점프 포구, 'off' 발 떨어짐)
+// 땅볼 튀는 구간 [시작, 끝, 높이, 시작 높이]: 방망이 높이에서 땅에 한 번 크게, 점점 낮게, 마지막은 굴러옴
+FB.hops=[[0,.18,.35,.9],[.18,.48,.9,BR],[.48,.72,.35,BR],[.72,.88,.12,BR]];
 function fbGen(sp){const ss=R()<.6,fp=ss?{x:rnd(-10.5,-7),z:rnd(31,34.5)}:{x:rnd(5,9),z:rnd(33,36)};
   const c={fb:true,ss,fp,kind:sp||(R()<.25?'high':'normal'),kmh:Math.round(rnd(110,135)),fs:rnd(.97,1.05),bs:rnd(.98,1.06),rs:rnd(.96,1.05),ev:{}};
   c.tC=FS.cS/FS.rS;c.tP0=FS.dS/FS.rS-.12;c.tR=c.tP0+FS.rel/FS.rT;c.yS=fyaw(fp,{x:0,z:0});c.yT=fyaw(fp,FBASE);
@@ -962,6 +968,8 @@ function fbGen(sp){const ss=R()<.6,fp=ss?{x:rnd(-10.5,-7),z:rnd(31,34.5)}:{x:rnd
   c.tO=c.kind==='jump'?c.tJ+JP.land:c.kind==='off'?c.tB+rnd(.05,.22):c.tB;
   const d=+(R()<.55?rnd(.01,.05):rnd(.05,.12)).toFixed(2),out=R()<.5;c.tF=out?c.tO+d:c.tO-d;c.d=d;c.truth=out?'O':'S';
   c.tEnd=Math.max(c.tO,c.tF)+.08;
+  {const D=c.G.clone().setY(0).length(),Tg=clamp(c.tC-(c.tF-rnd(3.95,4.3)),1.6,2.8);c.tH=c.tC-Tg;c.gv0=2*D/Tg-Math.min(10,D/Tg*.8)}   // 땅볼: 친 때부터 주자 도착까지 실제처럼 4초 안팎이 되게 굴러오는 시간을 정함
+  {const D=FBASE.x*Math.SQRT2-.9,A=1;c.rv=clamp(D/(c.tF-(c.tH+.3)-A/2),7,8.8);c.ts=c.tF-(A/2+D/c.rv);c.rD=D}   // 주자: 친 뒤 0.3초쯤 타석에서 출발, 1초 동안 빨라져 일정한 속도로
   // 1루심 자리: 베이스에서 송구 방향과 직각으로 6m(베이스 너머, 페어 지역). 처음엔 내야수를 보다가 공을 놓는 순간 베이스 쪽으로 고개를 돌림
   const tx=FBASE.x-c.fp.x,tz=FBASE.z-c.fp.z,tl=Math.hypot(tx,tz);let px=-tz/tl,pz=tx/tl;if(px+pz<0){px=-px;pz=-pz}if(pz-px<.5){px=.405;pz=.914}c.U={x:FBASE.x+px*6,z:FBASE.z+pz*6};   // 베이스 너머 쪽 직각. 2루수 땅볼처럼 그 자리가 주자가 지나가는 길에 가까우면 유격수 땅볼 때 자리(파울선에서 2.2m)로
   return c}
@@ -992,11 +1000,11 @@ function fbCard(){if(st==='menu')return;const c=cur,b=$('cBadge');b.textContent=
   $('card').classList.add('cR');$('card').classList.remove('cL');$('card').classList.add('fbc');
   $('bN').textContent=idx>=N?'결과 보기':'다음 플레이';$('card').classList.add('on');if(st==='paused'&&before)before.st='card';else st='card';$('bR').textContent='판독 영상';ctrl('next');$('bN').disabled=$('bR').disabled=false}
 function fbFrame(now){const c=cur;let t;
-  if(st==='live')t=(now-t0)/1000;else if(st==='freplay')t=fbRT(now);else t=Math.max(c.tO,c.tF)+.6;
+  if(st==='live')t=(now-t0)/1000+c.tH;else if(st==='freplay')t=fbRT(now);else t=Math.max(c.tO,c.tF)+.6;
   for(const o of [PM.o,BM.o,CM.o,batStick,mitt,handBall,ballM,pit.grp,bat.grp,catc.grp,...ghosts])o.visible=false;
   [FB.R,FB.F,FB.B].forEach(P=>P.o.visible=true);
   fbPoseF(c,t);fbPoseB(c,t);fbPoseR(c,t);fbBall(c,t);
-  if(st==='live'){if(!c.ev.h){c.ev.h=1;crack()}if(t>=c.tB&&!c.ev.b){c.ev.b=1;pop()}if(t>=c.tF&&!c.ev.f){c.ev.f=1;tap()}if(t>=c.tEnd&&!enabled&&!rec)setBtns(true)}
+  if(st==='live'){if(!c.ev.h){c.ev.h=1;crack()}if(t>=c.tH+.45&&!c.ev.bd){c.ev.bd=1;batDrop(.3)}if(t>=c.tB&&!c.ev.b){c.ev.b=1;pop()}if(t>=c.tF&&!c.ev.f){c.ev.f=1;tap()}if(t>=c.tEnd&&!enabled&&!rec)setBtns(true)}
   if(st==='freplay')fbRCam();else fbCam(c,t);
   renderer.render(scene,cam3);
   g.setTransform(DPR,0,0,DPR,0,0);const vg=g.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.max(W,H)*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=vg;g.fillRect(0,0,W,H);
@@ -1104,10 +1112,13 @@ function drawMarks(){
 }
 
 /* ---------- 소리 ---------- */
-let ac=null,nb=null,muted=false,crowd=null;
-function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+let ac=null,nb=null,muted=false,crowd=null,catchB=null,batB=null;
+function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const [f,k] of [['catch',x=>catchB=x],['batdrop',x=>batB=x]])fetch(`models/${f}.wav`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,k,()=>{})).catch(()=>{});nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
   const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=600;crowd=ac.createGain();crowd.gain.value=.035;s.connect(f).connect(crowd).connect(ac.destination);s.start()}catch(e){ac=null}}
-function pop(){if(!ac||muted)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=2200;gn.gain.setValueAtTime(1,t);gn.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R());s.stop(t+.1);
+// 공이 글러브, 미트에 들어가는 소리: 녹음 파일(models/catch.wav, Freesound CC0), 받기 전이면 잡음으로 만든 소리
+// 배트가 땅에 떨어져 튀는 소리(models/batdrop.wav, Freesound CC0). v는 크기, 멀면 작게
+function batDrop(v){if(!ac||muted||!batB)return;const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=batB;gn.gain.value=v;s.connect(gn).connect(ac.destination);s.start()}
+function pop(){if(!ac||muted)return;if(catchB){const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=catchB;gn.gain.value=.9;s.connect(gn).connect(ac.destination);s.start();return}const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=2200;gn.gain.setValueAtTime(1,t);gn.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R());s.stop(t+.1);
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.1);og.gain.setValueAtTime(.7,t);og.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+.13)}
 // 맞는 소리: 둔탁한 퍽 (큰 한 방은 더 낮고 크게)
 function thud(big){if(!ac||muted)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=big?700:1100;gn.gain.setValueAtTime(big?1.4:1,t);gn.gain.exponentialRampToValueAtTime(.001,t+.16);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R());s.stop(t+.17);

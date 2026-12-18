@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 <script type="module">
-// 1루심 모드 동작 FBX → models/first.json (구간만 잘라 묶음, 엉덩이 앞뒤좌우 이동은 root로 따로) + 게임에 쓸 수치 측정(발 디딤, 공 놓는 순간, 포구 순간)
+// 1루심 모드 동작 FBX → models/first.json (구간만 잘라 묶음, 엉덩이 앞뒤좌우 이동은 root로 따로 빼고 엉덩이는 원점 위에 둠. 원본에서 몸이 원점에서 떨어져 시작해도 이어 붙일 때 튀지 않게) + 게임에 쓸 수치 측정(발 디딤, 공 놓는 순간, 포구 순간)
 import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 const log=s=>fetch('/log',{method:'POST',body:s});
 const key=n=>n.replace(/^mixamorig\d*:?/,'');
@@ -12,7 +12,7 @@ function pack(clip,t0,t1){const out=[],root={t:[],x:[],z:[]},one=t1-t0<.01;
     if(prop==='scale'||(prop==='position'&&k!=='Hips'))continue;
     const sz=tr.getValueSize(),T=[],Vv=[];let p0=null;
     if(!one)for(let i=0;i<tr.times.length;i++){const t=tr.times[i];if(t<t0-1e-4||t>t1+1e-4)continue;T.push(+(t-t0).toFixed(4));const v=Array.from(tr.values.slice(i*sz,i*sz+sz));
-      if(prop==='position'){if(!p0)p0=v.slice();root.t.push(+(t-t0).toFixed(4));root.x.push(+(v[0]-p0[0]).toFixed(1));root.z.push(+(v[2]-p0[2]).toFixed(1));v[0]=p0[0];v[2]=p0[2]}
+      if(prop==='position'){if(!p0)p0=v.slice();root.t.push(+(t-t0).toFixed(4));root.x.push(+(v[0]-p0[0]).toFixed(1));root.z.push(+(v[2]-p0[2]).toFixed(1));v[0]=0;v[2]=0}
       Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
     if(!T.length){T.push(0);const v=Array.from(tr.createInterpolant().evaluate(t0));if(prop==='position'){v[0]=0;v[2]=0}Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
     out.push({n:k,p:prop,t:T,v:Vv})}
@@ -27,7 +27,7 @@ try{
   await S('run','Fast Run',0);                     // 주자 질주(제자리, 반복)
   await S('jog','Jogging',0);                      // 감속 뒤 조깅(반복, 이동은 root에서 뺌)
   await S('scoop','Goalkeeper Scoop',.2,1.15);     // 내야수 땅볼 포구
-  await S('pass','Quarterback Pass',4.3,5.9);      // 내야수 송구(5.5초쯤 공을 놓음)
+  await S('pass','Quarterback Pass',4.85,5.9);     // 내야수 송구: 팔을 벌리고 기다리는 앞부분은 빼고 내딛기부터(5.47초쯤 공을 놓음)
   await S('jump','Goalkeeper Catch',.15,1.7);      // 1루수 점프 포구
   await S('ready','Goalkeeper Catch',0,0);         // 1루수 준비 자세(한 장면)
   await S('reach','Reaching Out',3.99,3.99);       // 팔을 앞으로 뻗은 자세(한 장면, 팔과 어깨만 씀)

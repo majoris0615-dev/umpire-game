@@ -69,11 +69,11 @@ button:disabled{opacity:.35;cursor:default}
 #card.fbc #mini,#card.fbc .legend{display:none}
 #dHint{margin:12px 0 16px;font-size:14px;color:#c9d1e3;text-align:center}
 #menu .go{min-height:64px;border-radius:16px;font-size:27px}
-.mLinks{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.mLinks svg{margin-right:5px;flex:none}
+.mLinks{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;margin-top:10px}.mLinks>*{justify-content:center}.mLinks svg{margin-right:5px;flex:none}
 body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
 .mLinks button,.mLinks .smokeGo{display:flex;align-items:center;position:static;background:none;border:0;min-height:36px;padding:4px;font:400 13px "Noto Sans KR",sans-serif;color:#8a93a3;text-decoration:none}
 #info{position:fixed;z-index:52}
-#info .box h2{font-size:28px}#info .rule span{width:52px}#info .go{font-size:18px;min-height:44px;margin-top:12px}
+#info .box{padding:14px 16px}#info .box h2{font-size:24px;margin-bottom:2px}#info .box>p{font-size:13px;margin-bottom:8px;line-height:1.45}#info .rule{font-size:12.5px;line-height:1.42;padding:7px 10px;margin-bottom:8px}#info .rule div{gap:6px}#info .rule span{width:46px}#info .crH{margin-top:10px;padding-top:8px;font-size:12px}#info .credit{font-size:10.5px;line-height:1.45;margin-top:2px}#info .go{position:sticky;bottom:0;width:100%;font-size:17px;min-height:42px;margin:10px 0 0;box-shadow:0 -10px 0 var(--card),0 14px 0 var(--card)}   /* 규칙 창은 한 화면에(작은 휴대폰이면 닫기 버튼이 아래에 붙어 있음) */
 .crH{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 13px "Noto Sans KR",sans-serif;color:var(--mute);text-align:center}.credit{margin-top:6px;font-size:11px;color:#8a93a3;text-align:center}.credit a{color:#aab3c2}
 .go{width:100%;background:var(--strike);color:#1a1200;border:0;font:400 22px/1 "Black Han Sans",sans-serif;min-height:54px}
 #card{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(calc(100% - 20px),520px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:none;grid-template-columns:auto minmax(0,1fr);gap:12px}
@@ -161,7 +161,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
         </div>
         <div class="rule">
           <div><span>1루심</span>공을 쥔 1루수가 베이스를 밟고 있을 때 주자 발이 늦게 닿으면 아웃, 먼저 닿으면 세이프</div>
-          <div><span>소리</span>공이 글러브에 들어가는 소리와 발이 베이스를 밟는 소리</div>
+          <div><span>소리</span>타격, 공이 글러브에 들어가는 소리, 발이 베이스를 밟는 소리, 내 판정 콜(세입, 아웃)</div>
         </div>
         <h3 class="crH">크레딧</h3><div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경<br>효과음: <a href="https://freesound.org/s/816984/" target="_blank" rel="noopener">Catching a baseball glove</a> by luisa_sanchez, <a href="https://freesound.org/s/637200/" target="_blank" rel="noopener">Baseball bat wood drop</a> by kyles, <a href="https://freesound.org/s/628352/" target="_blank" rel="noopener">Hitting a Finnish baseball</a> by urkki69, CC0</div>
         <button class="go" id="infoClose">닫기</button>

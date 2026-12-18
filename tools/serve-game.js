@@ -11,7 +11,7 @@ const _go=()=>{const b=document.getElementById('start');if(b&&!b.disabled){b.cli
 http.createServer((q,r)=>{
   const u=decodeURIComponent(q.url.split('?')[0].split('#')[0]);
   if(q.method==='POST'){const b=[];q.on('data',c=>b.push(c));q.on('end',()=>{fs.appendFileSync(LOG,Buffer.concat(b).toString()+'\n');r.end('ok')});return}
-  const m=u.match(/^\/x\/(\w+)\.html$/);
+  const m=u.match(/^\/x\/([\w-]+)\.html$/);
   if(m){const inj=fs.readFileSync(path.join(__dirname,'checks',m[1]+'.js'),'utf8');
     const h=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('<script type="importmap">',BASE+'<script type="importmap">')
       .replace('MD.ok=true;','MD.ok=true;L("mdok");window.__dbg={cam3};setTimeout(()=>{'+inj+'},50);')

@@ -101,6 +101,8 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 
 ## 남은 계획, 보류
 
+- **1루심 모드 (중단):** 설계는 `docs/1루심_설계.md`에 확정. 경기장까지 만들고 커밋함(배포 안 함). 내야수 포구와 송구, 1루수 포구, 주자 감속 Mixamo 동작을 못 찾아 멈춤.
+
 - 투수 약한/강한 반응: Mixamo에서 Disappointed, Angry Gesture 같은 동작을 받으면 로진백과 섞기.
 - 흡연장 같이 쓰기 서버: Render 정적 사이트에서는 못 돌림. 사용자 결정 대기.
   - A안(권장): 같은 저장소에 Node 서버를 넣고 흡연장만 Render 웹 서비스로 따로 띄움.

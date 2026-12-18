@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>심판 게임 통계</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 이용 통계: Supabase play_stats() 합계만 받아 보여 줌(docs/stats.sql). 게임 화면에는 링크 없음 */
+:root{color-scheme:dark;--bg:#070a12;--ink:#eef1f7;--mute:#9aa4bb;--card:#0e1524;--line:#263049;--y:#f2b01e;--g:#22b35e}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",sans-serif}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1{font:400 30px/1.1 "Black Han Sans",sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 16px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kp span{display:block;color:var(--mute);font-size:12px}.kp b{font:400 30px/1.1 "Black Han Sans",sans-serif}
+h2{font-size:14px;color:var(--mute);margin:18px 0 8px;font-weight:700}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ch{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:140px}
+.ch .c{display:flex;gap:1px;align-items:end;height:100%;position:relative}
+.ch i{flex:1;border-radius:3px 3px 0 0;min-height:2px}.ch .u{background:var(--y)}.ch .p{background:var(--g)}
+.dl{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:4px;font-size:10px;color:var(--mute);text-align:center}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rows div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.rows div:last-child{border:0}
+.rows span{color:var(--mute)}
+.msg{margin:40px 0;text-align:center;color:var(--mute)}
+.tb{width:100%;font-size:12px;border-collapse:collapse;margin-top:10px}.tb td{padding:3px 0;border-top:1px solid var(--line);text-align:right}.tb td:first-child{text-align:left;color:var(--mute)}
+</style></head>
+<body><main>
+<h1>심판 게임 통계</h1>
+<p class="sub" id="sub">불러오는 중</p>
+<div id="out"></div>
+</main>
+<script>
+const U='https://njcdiemdzkvscpbkxwfp.supabase.co/rest/v1/rpc/play_stats',K='sb_publishable_wgBld-l9O33--g-g8N_6SA_HuJxYTCP';
+const NM={normal:'주심 보통',hard:'주심 어려움',real:'주심 현실',first:'1루심'};
+const pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+fetch(U,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:'{}'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(s=>{
+  const now=new Date();document.getElementById('sub').textContent=`기준: ${now.getMonth()+1}월 ${now.getDate()}일 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}, 이용자는 기기 기준`;
+  const D=s.daily||[],mx=Math.max(1,...D.map(d=>Math.max(d.users,d.plays)));
+  const modes=Object.entries(s.modes||{}).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('out').innerHTML=`
+  <div class="kp"><div><span>오늘 이용자</span><b>${s.today_users}</b></div><div><span>최근 7일 이용자</span><b>${s.week_users}</b></div>
+  <div><span>전체 이용자</span><b>${s.total_users}</b></div><div><span>오늘 판 수</span><b>${s.today_plays}</b></div></div>
+  <h2>최근 14일</h2><div class="box"><div class="ch">${D.map(d=>`<div class="c" title="${d.d}"><i class="u" style="height:${d.users/mx*100}%"></i><i class="p" style="height:${d.plays/mx*100}%"></i></div>`).join('')}</div>
+  <div class="dl">${D.map(d=>`<span>${+d.d.slice(8)}</span>`).join('')}</div>
+  <div class="lg"><span><i style="background:var(--y)"></i>이용자</span><span><i style="background:var(--g)"></i>판 수</span></div>
+  <table class="tb">${D.slice().reverse().slice(0,7).map(d=>`<tr><td>${+d.d.slice(5,7)}월 ${+d.d.slice(8)}일</td><td>이용자 ${d.users}</td><td>판 수 ${d.plays}</td></tr>`).join('')}</table></div>
+  <h2>전체</h2><div class="box rows">
+  <div><span>시작한 판</span><b>${s.total_plays}</b></div><div><span>끝까지 한 판</span><b>${s.total_ends} (${pc(s.total_ends,s.total_plays)})</b></div>
+  ${modes.map(([k,v])=>`<div><span>${NM[k]||k}</span><b>${v}판 (${pc(v,s.total_plays)})</b></div>`).join('')}</div>`;
+}).catch(e=>{document.getElementById('sub').textContent='';document.getElementById('out').innerHTML=`<p class="msg">${e===404?'통계 표가 아직 없습니다. docs/stats.sql을 Supabase SQL Editor에서 실행해 주세요.':'통계를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'}</p>`});
+</script>
+</body></html>

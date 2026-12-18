@@ -66,6 +66,8 @@
   - 게임에 들어간 키는 공개용(publishable)뿐. 읽기와 올리기만 되고 고치기, 지우기는 막힘. 지우려면 대시보드 SQL Editor.
   - 무료 프로젝트는 일주일 동안 요청이 없으면 일시 정지됨. 그러면 순위만 "불러오지 못했습니다"가 뜨고 게임은 그대로. 대시보드에서 Restore.
   - 확인: `rank.js`는 실제 서버에 읽기와 거절되는 올리기만 보내고 나머지는 가짜 응답으로. 실제 기록을 남기는 시험은 하지 말 것.
+- **이용 통계**(`plLog`): 경기 시작과 끝마다 Supabase `plays` 표에 한 줄(기기 번호는 휴대폰에 저장한 임의 번호 `ump_dev`). localhost에서는 안 보냄(확인 도구가 기록을 남기지 않게).
+  - 숨은 페이지 `/stats/`(게임에 링크 없음)가 `play_stats()` 합계 함수만 불러 보여 줌. 원래 기록은 밖에서 못 읽음. SQL은 `docs/stats.sql`.
 - **처음 화면(전광판)**: 상자 없이 경기장 위에 제목과 최고 기록, 아래에 난이도 세 칸과 "플레이볼". 규칙과 크레딧(라이선스 표시)은 한 창(`#info`, 하단 "규칙" 버튼). 크레딧은 그 창 맨 아래. 메뉴가 떠 있는 동안 상단 바와 판정 버튼은 숨김.
 - **판정 카드**: 휴대폰에서는 타자 반대쪽 옆에 뜸(`#card.cR/.cL`).
 - **흡연장** `smoke/index.html`: 친구가 만든 디지털 흡연장.
@@ -98,7 +100,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 |---|---|
 | `serve-game.js` | 포트 8768. `/x/이름.html`이 index.html에 `tools/checks/이름.js`를 끼워 보냄. 시간 고정(`window.__T` ms). 로그는 `tools/out/log3.txt` |
 | `run-check.mjs 이름` | 휴대폰 크기 헤드리스 Edge로 위 페이지를 열고 `window.__done`까지 기다림. 느리면 `DPR=1` |
-| `shot.mjs 이름 출력.png` | 같은 방식으로 열고(`VH=640`이면 주소창 있는 휴대폰 높이), 확인 스크립트가 `window.__done`을 켤 때까지(최대 90초) 기다렸다 화면 전체를 찍음 |
+| `shot.mjs 이름 출력.png` | 같은 방식으로 열고(`VH=640`이면 주소창 있는 휴대폰 높이, `URL=주소`면 게임 대신 그 페이지), 확인 스크립트가 `window.__done`을 켤 때까지(최대 90초) 기다렸다 화면 전체를 찍음 |
 | `serve-anim.js`, `run-page.mjs` | 포트 8765. `tools/pages/`의 동작 분석, 내보내기 페이지용 |
 | `decode-img.js` | 확인 스크립트가 로그로 보낸 그림(`IMG data:...`)을 jpg로 꺼냄 |
 | `stop-edge.ps1` | 남은 도구용 Edge 끄기. `powershell -ExecutionPolicy Bypass -File tools/stop-edge.ps1` |

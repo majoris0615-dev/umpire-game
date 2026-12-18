@@ -1154,7 +1154,7 @@ function hud(){$('cntL').textContent=role==='first'?'플레이':'투구';$('cnt'
 function start(){if($('start').disabled)return;
   if(role==='first'&&!FB.ok){const sb=$('start');sb.disabled=true;sb.textContent='1루 동작 불러오는 중';fbLoad().then(()=>{sb.disabled=false;sb.textContent='플레이볼';start()},()=>{sb.disabled=false;sb.textContent='플레이볼'});return}   // 1루심 동작은 처음 쓸 때 받음
   if(role==='first'){FB.spec={};const ks=[...Array(R()<.4?3:2).fill('jump'),...(R()<.6?['off']:[])],pool=[2,3,4,5,6,7,8,9,10];ks.forEach(k=>{FB.spec[pool.splice(Math.floor(R()*pool.length),1)[0]]=k})}   // 특이 상황: 악송구 점프 포구 2~3번, 발 떨어짐 0~1번
-  audio();if(ac&&ac.state==='suspended')ac.resume();recs=[];idx=0;RX.used=false;CS.n=0;BC.used=false;BC.big=0;BC.hits=0;BC.done=-1;loadBrawl();$('menu').classList.remove('on');$('res').classList.remove('on');next()}
+  audio();if(ac&&ac.state==='suspended')ac.resume();recs=[];idx=0;RX.used=false;CS.n=0;BC.used=false;BC.big=0;BC.hits=0;BC.done=-1;loadBrawl();plLog('start');$('menu').classList.remove('on');$('res').classList.remove('on');next()}
 function next(){
   if(idx>=N){results();return}
   if(role==='first'){fbNext();return}
@@ -1212,7 +1212,7 @@ function results(){
     ...Object.entries(by).map(([k,v])=>[k,`${v[0]} / ${v[1]}`]),['최고 기록',`${Math.max(prev,acc)}%`+(nb?' (새 기록)':'')]];
   if(fbm)rows.splice(0,rows.length,['자리','1루심'],['맞힌 플레이',`${ok} / ${recs.length}`],['아슬아슬',fe.length?`${fe.filter(r=>r.ok).length} / ${fe.length}`:'-'],...(fsp.length?[['특이 상황',`${fsp.filter(r=>r.ok).length} / ${fsp.length}`]]:[]),['평균 판정 시간',`${art}초`],['최고 기록',`${Math.max(prev,acc)}%`+(nb?' (새 기록)':'')]);   // 1루심 결과 줄
   $('resBox').innerHTML=`<div class="big">${acc}%</div><div class="grade">${grade}</div><div class="rows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="up"><input id="nick" maxlength="10" placeholder="닉네임" autocomplete="off"><button id="upBtn">기록 올리기</button></div><div class="upMsg" id="upMsg"></div><button id="saveImg" class="save">결과 이미지 저장</button><div class="btn2"><button id="again" class="go">한 판 더</button><button id="toMenu">처음으로</button></div>`;
-  $('res').classList.add('on');
+  $('res').classList.add('on');plLog('end',acc);
   last={acc,grade,ok,n:recs.length,ed:ed.length,edo,art,rows:rows.slice(1),recs:recs.slice(),diff:fbm?'1루심':DIFF[diff].name,fb:fbm};
   $('saveImg').onclick=saveImage;$('nick').value=localStorage.getItem('ump_name')||'';$('upBtn').onclick=()=>rkUpload({board:fbm?'first':diff,acc,ok,rt:art==='-'?null:+art});
   $('again').onclick=start;$('toMenu').onclick=()=>{$('res').classList.remove('on');$('menu').classList.add('on');showBest()};
@@ -1220,6 +1220,9 @@ function results(){
 /* ---------- 순위 (Supabase scores 표: board, name, acc, ok, rt) ---------- */
 const RK={u:'https://njcdiemdzkvscpbkxwfp.supabase.co/rest/v1/scores',k:'sb_publishable_wgBld-l9O33--g-g8N_6SA_HuJxYTCP',bad:['시발','씨발','ㅅㅂ','병신','ㅂㅅ','개새','좆','지랄','fuck','shit']};
 function rkReq(q,o={}){return fetch(RK.u+q,{...o,headers:{apikey:RK.k,'Content-Type':'application/json',...(o.headers||{})}}).then(r=>{if(!r.ok)throw new Error(r.status);return r})}
+// 이용 통계(Supabase plays 표, docs/stats.sql): 경기 시작과 끝마다 한 줄. 기기 번호는 휴대폰에 저장한 임의 번호. 내 컴퓨터(localhost) 확인 때는 안 보냄
+function plDev(){let d=localStorage.getItem('ump_dev');if(!d){const a=new Uint8Array(8);crypto.getRandomValues(a);d=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('ump_dev',d)}return d}
+function plLog(ev,acc){if(/^(localhost|127\.|\[::1\])/.test(location.hostname))return;try{fetch(RK.u.replace('/scores','/plays'),{method:'POST',keepalive:true,headers:{apikey:RK.k,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({dev:plDev(),ev,mode:role==='first'?'first':diff,acc:acc??null})}).catch(()=>{})}catch(e){}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // 같은 판에서 나보다 앞선 기록 수 + 1 = 순위. 맞힌 비율이 높을수록, 같으면 판정 시간이 짧을수록 앞. 판정 시간이 없으면 동점 중 맨 뒤
 function rkRank(b,acc,rt){const q=rt==null?`or=(acc.gt.${acc},and(acc.eq.${acc},rt.not.is.null))`:`or=(acc.gt.${acc},and(acc.eq.${acc},rt.lt.${rt}))`,cnt=r=>+(r.headers.get('content-range')||'/0').split('/')[1];

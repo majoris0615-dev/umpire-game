@@ -36,6 +36,8 @@ button:disabled{opacity:.35;cursor:default}
 .ctrl button{min-height:66px;font:400 26px/1 "Black Han Sans",sans-serif;border:0;color:#08110b}
 #bB{background:var(--ball)}#bS{background:var(--strike);color:#1a1200}
 .ctrl kbd{font:12px "Noto Sans KR",sans-serif;opacity:.6;margin-left:6px}
+/* 선수 모델을 받고 준비하는 동안 경기장 조명이 꺼진 것처럼 어둡게 덮었다가, 다 되면 조명이 두 번에 걸쳐 켜지며 밝아짐(준비 중 멈칫하는 걸 가림) */
+#lights{position:absolute;inset:0;background:#020308;opacity:.88;pointer-events:none}
 #ht{position:absolute;left:12px;top:10px;font-size:13px;color:#d8deeb;background:rgba(5,8,15,.6);padding:3px 10px;border-radius:999px}
 #speed{position:absolute;right:12px;top:10px;background:#0b0f0b;border:2px solid #2b3a2b;border-radius:6px;padding:2px 10px;font:400 26px/1.1 "Anton",sans-serif;color:#ffd84a;letter-spacing:1px;opacity:0;transition:opacity .2s}
 #speed small{font:12px "Noto Sans KR",sans-serif;color:#cfd6c0;margin-left:4px}
@@ -119,6 +121,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
   <div id="wrap">
     <canvas id="gl" aria-hidden="true"></canvas>
     <canvas id="cv" aria-label="주심 시점 경기장"></canvas>
+    <div id="lights" aria-hidden="true"></div>
     <div id="ht"></div>
     <div id="speed"></div>
     <div id="call"></div>
@@ -636,15 +639,16 @@ function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMidd
 function loadModels(onP){
   const ml=new GLTFLoader().loadAsync('models/mitt.glb').catch(e=>{console.warn('글러브 모델을 못 불러와 기본 미트로 진행',e);return null});
   const hl=new GLTFLoader().loadAsync('models/baseball_helmet/scene.gltf').catch(e=>{console.warn('헬멧 모델을 못 불러와 기본 헬멧으로 진행',e);return null});
-  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>Promise.all([hl,ml]).then(([hg,mg])=>{
+  const nf=()=>new Promise(r=>requestAnimationFrame(()=>r()));   // 무거운 준비를 여러 프레임에 나눠서 화면이 오래 멈추지 않게
+  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>Promise.all([hl,ml]).then(async([hg,mg])=>{
     MD.gl=gl;PM=inst(gl,'pitch',{});
     BM=inst(gl,'bat',{});
     {const sc=gl.animations.find(a=>a.name==='swing');if(sc){const a=BM.mx.clipAction(sc);a.play();a.setEffectiveWeight(0);BM.sw=a}}   // 타격 준비 동작
     CM=inst(gl,'catch',{});
     // 타자: 흰 바탕에 파란 테두리, 파란 번호, 파란 스타킹, 벨트, 장갑 (라이온즈풍, 로고와 글자는 넣지 않음). 투수와 포수: 상대 팀 회색 원정 유니폼에 남색
-    paintKit(BM,{size:2048,shirt:0xf3f4f6,pants:0xf0f1f3,sock:0x0c4da2,belt:0x0c4da2,glove:0x1a56b0,pipe:0x0c4da2,num:1+Math.floor(R()*99),numCol:'#0c4da2',numEdge:'rgba(255,255,255,.6)',mirror:true});
-    paintKit(PM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a,pipe:0x1d2a4a,num:1+Math.floor(R()*60),numCol:'#1d2a4a'});
-    paintKit(CM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a});
+    await nf();paintKit(BM,{size:2048,shirt:0xf3f4f6,pants:0xf0f1f3,sock:0x0c4da2,belt:0x0c4da2,glove:0x1a56b0,pipe:0x0c4da2,num:1+Math.floor(R()*99),numCol:'#0c4da2',numEdge:'rgba(255,255,255,.6)',mirror:true});
+    await nf();paintKit(PM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a,pipe:0x1d2a4a,num:1+Math.floor(R()*60),numCol:'#1d2a4a'});
+    await nf();paintKit(CM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a});
     [BM,CM,PM].forEach(P=>P.o.traverse(c=>{if(/Hair$/.test(c.name))c.visible=false}));   // 헬멧 밖으로 머리카락이 삐져나오지 않게
     elbowGuard(BM);
     onHead(PM,(g,P)=>capG(g,mNavy,P));
@@ -660,7 +664,7 @@ function loadModels(onP){
     PM.o.position.set(0,0,0);PM.o.scale.setScalar(.01);PM.mx.setTime(WIND);PM.o.updateMatrixWorld(true);
     const w=ballInHand(PM,new T3.Vector3());MD.rel=PM.o.worldToLocal(w.clone()).multiplyScalar(.01);
     [pit.grp,bat.grp,catc.grp].forEach(g=>{g.visible=false;scene.remove(g)});
-    MD.ok=true;loadReact();
+    await nf();MD.ok=true;loadReact();
   }));
 }
 // 투수 위치: 축발이 투수판 위, 키와 좌우 위치는 매 공 조금씩 다름
@@ -1164,7 +1168,11 @@ function drawMask(){
 }
 showBest();resize();cur=genPitch();st='menu';requestAnimationFrame(frame);
 {const sb=$('start');sb.disabled=true;sb.textContent='선수 불러오는 중';
- loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{MD.wait=false;sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch()})}
+ loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{MD.wait=false;sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch();lightsOn()})}
+// 조명 켜기: 그래픽 준비를 어두울 때 미리 끝내고 선수까지 두 프레임 그린 뒤, 팡 팡 두 번 밝아졌다가 완전히 켜짐
+function lightsOn(){const el=$('lights');try{renderer.compile(scene,cam3)}catch(e){}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const k=matchMedia('(prefers-reduced-motion: reduce)').matches?[{opacity:.88},{opacity:0}]:[{opacity:.88},{opacity:.88,offset:.06},{opacity:.5,offset:.09},{opacity:.5,offset:.4},{opacity:.2,offset:.43},{opacity:.2,offset:.68},{opacity:0}];
+    const a=el.animate(k,{duration:1300,fill:'forwards'});a.onfinish=()=>el.style.display='none'}))}
 window.__ok=1;
 }
 </script>

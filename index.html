@@ -176,7 +176,7 @@ import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GL
 main:{
 const $=id=>document.getElementById(id);
 const wrap=$('wrap'),cv=$('cv'),g=cv.getContext('2d'),glc=$('gl');
-if(!document.createElement('canvas').getContext('webgl')){wrap.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:auto 16px 45% 16px;text-align:center;color:#cfd6e8">3D 화면을 열지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</p>');$('menu').classList.remove('on');break main}
+if(!document.createElement('canvas').getContext('webgl')){wrap.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:auto 16px 45% 16px;text-align:center;color:#cfd6e8">3D 그래픽을 켜지 못했습니다. 브라우저를 완전히 껐다가 다시 열어 주세요.</p>');$('menu').classList.remove('on');break main}
 const R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=t=>t*t*(3-2*t);
 const PH=0.2159,ZH=PH+0.02,BR=0.0366,ZMID=0.2159,ZEND=0,ZMITT=-0.3,RUB=18.44,MOUND=.25,WIND=1.567,N=10;   // WIND: 투구 시작부터 공을 놓기까지(투구 동작 파일 기준)
 const DIFF={normal:{name:'보통',zone:false,dv:0,edge:.45,frame:.025},hard:{name:'어려움',zone:false,dv:5,edge:.6,frame:.04},real:{name:'현실',zone:false,dv:5,edge:.75,frame:.06,mask:true,cs:true}};
@@ -883,7 +883,7 @@ function bcDraw(now){const c=BC.cur,t=(now-c.t0)/1000,mn=Math.min(W,H);g.save();
   const ft=s01((t-c.tK-1.7)/.3);if(ft>0){g.globalAlpha=ft;g.fillStyle='#eef1f7';g.font=`${Math.round(mn*.055)}px "Black Han Sans",sans-serif`;g.fillText('주심이 정신을 차렸습니다',W/2,H/2);g.globalAlpha=1}
   if(t>.4&&t<c.tK+1.2){g.fillStyle='rgba(255,255,255,.7)';g.font=`${Math.round(mn*.034)}px "Noto Sans KR",sans-serif`;g.fillText('누르면 넘어가기',W/2,H*.93)}
   g.restore()}
-wrap.addEventListener('pointerdown',()=>{if(st==='brawl'&&BC.cur&&performance.now()-BC.cur.t0>300)bcEnd()});
+wrap.addEventListener('pointerdown',()=>{if(st==='brawl'&&BC.cur&&performance.now()-BC.cur.t0>300)bcEnd();else if((st==='review'||st==='replay')&&performance.now()-t0>300)rvEnd()});   // 판독 영상, 느리게 보기도 누르면 넘어감
 /* ---------- 체크스윙 (현실 모드): 스윙 원본(react.json의 cs, 원본 1.0~1.75초)을 공마다 다른 지점에서 멈췄다 되돌림 ---------- */
 // 스윙 기준: 위에서 볼 때 배트 끝이 손보다 투수 쪽으로 넘어가면(배트가 홈플레이트를 가리키는 선을 넘으면) 스윙. m은 그 선을 넘은 각도(도, 음수면 덜 돎)
 // 볼 존으로 들어온 공에만 붙이고 한 판에 최대 3번. 휘둘렀으면 스트라이크
@@ -908,11 +908,11 @@ function csClip(el){const q=cur.cs,u=el-q.es,up=q.ts-CS.C0;CS.b=sm(clamp((u+.3)/
 // 판정 뒤 카드가 떠 있어도 체크스윙이 되돌아오는 동작은 끝까지 이어서 보여 줌
 function csEl(el,now){if(st==='live'||st==='replay'||st==='review'){CS.le=el;CS.ln=now;return el}
   return Math.min(cur.cs.e1,Math.max(el,(CS.le||el)+(now-(CS.ln||now))/1000))}
-// 판독 영상: 홈플레이트 쪽 옆 위 카메라로 느리게(0.25배), 가장 많이 돈 순간에 0.9초 멈춤
+// 판독 영상: 홈플레이트 쪽 옆 위 카메라로 느리게(0.3배), 가장 많이 돈 순간에 1초 멈춘 뒤 바로 끝(배트가 돌아가는 건 안 보여 줌). 화면을 누르면 넘어감
+function rvEnd(){st='card';$('card').classList.add('on');$('bN').disabled=$('bR').disabled=false}
 function review(){if(st!=='card')return;rxStop();$('card').classList.remove('on');st='review';$('bN').disabled=$('bR').disabled=true;t0=performance.now()}
-function revTf(now){const q=cur.cs,a=q.es-WIND-.35,pk=q.es-WIND+q.td,e=q.e1-WIND+.15,sp=.25,r=(now-t0)/1000,tA=(pk-a)/sp;CS.rr=r;CS.tA=tA;
-  let tf=r<tA?a+r*sp:r<tA+.9?pk:pk+(r-tA-.9)*sp;
-  if(tf>e){tf=e;st='card';$('card').classList.add('on');$('bN').disabled=$('bR').disabled=false}
+function revTf(now){const q=cur.cs,a=q.es-WIND-.1,pk=q.es-WIND+q.td,sp=.3,r=(now-t0)/1000,tA=(pk-a)/sp;CS.rr=r;CS.tA=tA;
+  const tf=r<tA?a+r*sp:pk;if(r>tA+1)rvEnd();
   return tf}
 function batGrip(out){const b=batStick;out.set(0,1,0).applyQuaternion(b.quaternion).multiplyScalar(b.scale.y*.11);return out.add(b.position)}
 function revCam(){if(st!=='review'){const f=2*Math.atan(H/2/cam.f)*180/Math.PI;if(Math.abs(cam3.fov-f)>.01){cam3.fov=f;cam3.updateProjectionMatrix()}return}
@@ -921,7 +921,7 @@ function revCam(){if(st!=='review'){const f=2*Math.atan(H/2/cam.f)*180/Math.PI;i
 function drawReview(){const x=W/2,q=cur.cs,sw=q.m>0;
   g.save();g.setLineDash([8,6]);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.beginPath();g.moveTo(x,H*.14);g.lineTo(x,H*.86);g.stroke();g.setLineDash([]);
   g.fillStyle='rgba(5,8,15,.6)';g.fillRect(10,H*.14-30,92,26);g.fillStyle='#fff';g.font='400 17px "Black Han Sans",sans-serif';g.fillText('판독 영상',18,H*.14-11);
-  g.font='600 12px "Noto Sans KR",sans-serif';g.fillText('기준선',x+6,H*.14+14);
+  g.font='600 12px "Noto Sans KR",sans-serif';g.fillText('기준선',x+6,H*.14+14);g.textAlign='center';g.fillStyle='rgba(255,255,255,.7)';g.fillText('누르면 넘어가기',W/2,H*.93);g.textAlign='left';g.fillStyle='#fff';
   const pr=cg2.set(0,1.05,-6).project(cam3),px=(pr.x+1)/2*W;g.textAlign=px>x?'left':'right';g.fillStyle='#cfd6e4';g.fillText(px>x?'투수 쪽 →':'← 투수 쪽',px>x?x+6:x-6,H*.86-6);g.textAlign='left';
   if(CS.rr>=CS.tA+.15){g.textAlign='center';g.font='400 46px "Black Han Sans",sans-serif';g.lineWidth=6;g.strokeStyle='rgba(0,0,0,.55)';g.strokeText(sw?'스윙':'노스윙',x,H*.3);g.fillStyle=sw?'#f2b01e':'#3fd17c';g.fillText(sw?'스윙':'노스윙',x,H*.3);
     g.font='600 14px "Noto Sans KR",sans-serif';const t=sw?`기준선을 ${Math.round(q.m)}도 넘음`:`기준선 ${Math.round(-q.m)}도 전에 멈춤`;g.lineWidth=4;g.strokeText(t,x,H*.3+26);g.fillStyle='#fff';g.fillText(t,x,H*.3+26);g.textAlign='left'}
@@ -1134,7 +1134,7 @@ function frame(now){
   if(!on){handBall.visible=ballM.visible=false;ghosts.forEach(m=>m.visible=false);renderer.render(scene,cam3);return}
   let el,tf,ph;
   if(st==='review'){tf=revTf(now);el=WIND+tf}
-  else if(st==='replay'){tf=(now-t0)/1000*.2-.08;el=WIND+Math.max(0,tf);if(tf>cur.tC+.12){st='card';$('card').classList.add('on');$('bN').disabled=$('bR').disabled=false}}
+  else if(st==='replay'){tf=(now-t0)/1000*.2-.08;el=WIND+Math.max(0,tf);if(tf>cur.tC+.12)rvEnd()}
   else if(st==='live'){el=(now-t0)/1000;tf=el-WIND;
     if(tf>=cur.tEnd&&!enabled&&!rec)setBtns(true);
     if(tf>=cur.tC&&!caught){caught=true;pop();$('speed').innerHTML=`${cur.kmh}<small>km/h</small>`;$('speed').classList.add('on')}}

@@ -21,7 +21,10 @@
  cur=mk('R',6);setCam();maskPos();caught=true;rec={ty:cur.ty.name,kmh:cur.kmh,truth:cur.truth,call:'B',ok:false,cat:cur.cat,cs:true,rt:.5,mx:0,my:0,bh:1};st='after';showCard();
  out.push('버튼 '+$('bR').textContent+' / 카드 '+$('cRows').innerText.replace(/\n/g,' | '));
  window.__T=0;await fr();review();
- for(const r of [.6,null,99]){const tt=r===null?CS.tA+.4:r===99?CS.tA+.9+ (cur.cs.e1-cur.cs.es-cur.cs.td+.15)/.25-.3:r;window.__T=tt*1000;await fr();await fr();await fr();shot('판독 '+tt.toFixed(1)+'s');}
- out.push('판독 뒤 상태 '+st);
+ window.__T=100;await fr();for(const tt of [.6,CS.tA-.2,CS.tA+.8]){window.__T=tt*1000;await fr();await fr();await fr();shot('판독 '+tt.toFixed(1)+'s '+st);}
+ window.__T=(CS.tA+1.1)*1000;await fr();await fr();out.push(`판독 길이 ${(CS.tA+1).toFixed(2)}초, 끝난 뒤 상태 ${st}`);
+ // 누르면 넘어가기: 판독 영상과 느리게 보기. 확인 도구에선 performance.now()가 0으로 고정이라 t0를 당겨 0.3초 지난 걸로 만듦
+ window.__T=0;await fr();review();window.__T=500;await fr();t0-=1000;wrap.dispatchEvent(new PointerEvent('pointerdown'));await fr();out.push('판독 중 누름 → '+st+' 카드 '+$('card').classList.contains('on'));
+ window.__T=0;await fr();replay();window.__T=500;await fr();t0-=1000;wrap.dispatchEvent(new PointerEvent('pointerdown'));await fr();out.push('느리게 보기 중 누름 → '+st+' 다음공 활성 '+!$('bN').disabled);
  window.L(out.join('\n'));await fetch('/log',{method:'POST',body:'IMG '+O.toDataURL('image/jpeg',.85)});
 }catch(e){window.L('E '+e.stack)}window.__done=1})();

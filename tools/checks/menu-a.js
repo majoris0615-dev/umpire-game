@@ -1,0 +1,1 @@
+(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<100&&!MD.ok;i++)await sl(200);await sl(800);$('qYes').click();setBest('normal',80);showBest();await sl(1500);window.__done=1})();

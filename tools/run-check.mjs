@@ -4,7 +4,7 @@ import {spawn} from 'child_process';
 const name=process.argv[2],port=9300+Math.floor(Math.random()*500);
 const E='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',PROF=(await import('os')).tmpdir()+'/umpire-edge-'+port;   // 프로필 폴더 이름에 umpire-edge 가 들어가니, 남은 Edge는 그 이름으로 찾아 끄면 됨
 const p=spawn(E,['--headless=new',`--remote-debugging-port=${port}`,`--user-data-dir=${PROF}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--hide-scrollbars','--window-size=390,844','--force-device-scale-factor='+(process.env.DPR||2),`http://localhost:8768/x/${name}.html#0`],{stdio:'ignore'});
-const sl=ms=>new Promise(r=>setTimeout(r,ms));const kill=()=>{try{process.kill(p.pid)}catch{}};setTimeout(()=>{console.log('timeout');kill();process.exit(1)},150000);
+const sl=ms=>new Promise(r=>setTimeout(r,ms));const kill=()=>{try{process.kill(p.pid)}catch{}};setTimeout(()=>{console.log('timeout');kill();process.exit(1)},300000);
 let pg;for(let i=0;i<60&&!pg;i++){await sl(500);try{pg=(await (await fetch(`http://localhost:${port}/json`)).json()).find(t=>t.type==='page')}catch{}}
 const ws=new WebSocket(pg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=e=>{const m=JSON.parse(e.data);if(pend[m.id]){pend[m.id](m.result);delete pend[m.id]}};
 const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});

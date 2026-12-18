@@ -50,13 +50,28 @@ button:disabled{opacity:.35;cursor:default}
 .box p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .rule{font-size:14px;color:#c9d1e3;background:#111a2c;border-radius:10px;padding:10px 12px;margin:0 0 14px}
 .rule div{display:flex;gap:8px}.rule span{color:var(--mute);flex:none;width:44px}
-.diffs{display:grid;gap:8px;margin-bottom:14px}
-.diffs button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.diffs button small{font-weight:400;color:var(--mute);font-size:13px}
-.diffs button.on{border-color:var(--strike);background:#2a2412}
+/* 처음 화면(전광판): 상자 없이 경기장 위에 제목, 아래에 난이도와 시작. 위아래만 어둡게 해서 상단 바와 판정 버튼을 덮음 */
+#menu{position:fixed;inset:0;z-index:50;padding:0;background:linear-gradient(180deg,var(--bg) 0,rgba(5,7,13,.9) 9%,rgba(5,7,13,.2) 26%,rgba(5,7,13,0) 40%,rgba(5,7,13,.45) 58%,rgba(5,7,13,.97) 77%)}
+#menu.on{display:block}
+.mTop{position:absolute;left:24px;top:calc(44px + env(safe-area-inset-top))}
+.mLogo{font:400 clamp(44px,15vw,66px)/1 "Black Han Sans",sans-serif;letter-spacing:-1px;text-shadow:0 4px 24px rgba(0,0,0,.5);white-space:nowrap}
+.bso{display:flex;gap:12px;margin-top:14px;font:400 14px "Anton",sans-serif;letter-spacing:1px;color:#c9d1e3;align-items:center}
+.bso i{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2);margin-left:4px}.bso .g{background:var(--ball)}.bso .y{background:var(--strike)}.bso .r{background:var(--out)}
+#best{position:absolute;right:24px;top:calc(48px + env(safe-area-inset-top));text-align:right;font-size:12px;color:var(--mute);line-height:1.25}
+#best b{display:block;font:400 30px/1.1 "Anton",sans-serif;color:var(--ink)}
+.mBot{position:absolute;left:20px;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(255,255,255,.08);border-radius:14px;padding:4px}
+.diffs button{background:none;border:0;border-radius:11px;min-height:50px;font:400 19px/1 "Black Han Sans",sans-serif;color:var(--mute)}
+.diffs button.on{background:var(--ink);color:#0b0f18}
+#dHint{margin:12px 0 16px;font-size:14px;color:#c9d1e3;text-align:center}
+#menu .go{min-height:64px;border-radius:16px;font-size:27px}
+.mLinks{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
+.mLinks button,.mLinks .smokeGo{display:flex;align-items:center;position:static;background:none;border:0;min-height:36px;padding:4px;font:400 13px "Noto Sans KR",sans-serif;color:#8a93a3;text-decoration:none}
+#info{position:fixed;z-index:52}
+#info .box h2{font-size:28px}#info .rule span{width:52px}#info .go{font-size:18px;min-height:44px;margin-top:12px}
 .credit{margin-top:10px;font-size:11px;color:#8a93a3;text-align:center}.credit a{color:#aab3c2}
 .go{width:100%;background:var(--strike);color:#1a1200;border:0;font:400 22px/1 "Black Han Sans",sans-serif;min-height:54px}
-#best{font-size:13px;color:var(--mute);margin-top:10px;text-align:center}
 #card{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(calc(100% - 20px),520px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:none;grid-template-columns:auto minmax(0,1fr);gap:12px}
 #card.on{display:grid}
 #mini{width:140px;height:160px;background:#0d1424;border-radius:8px}
@@ -115,24 +130,32 @@ button:disabled{opacity:.35;cursor:default}
       </div>
     </div>
     <div class="ov on" id="menu">
-      <a class="smokeGo" href="smoke/">흡연하러 가기</a>
+      <div class="mTop"><div class="mLogo">심판 게임</div><div class="bso" aria-hidden="true">B<span><i class="g"></i><i class="g"></i><i></i></span>S<span><i class="y"></i><i></i></span>O<span><i class="r"></i><i></i></span></div></div>
+      <div id="best"></div>
+      <div class="mBot">
+        <div class="diffs" id="diffs"><button data-d="normal" class="on">보통</button><button data-d="hard">어려움</button><button data-d="real">현실</button></div>
+        <div id="dHint">존 없이, 실제 구속으로 10구</div>
+        <button class="go" id="start">플레이볼</button>
+        <div class="mLinks"><button id="openRule">규칙</button><a class="smokeGo" href="smoke/">흡연하러 가기</a><button id="openCredit">크레딧</button></div>
+      </div>
+    </div>
+    <div class="ov" id="info">
       <div class="box">
-        <h2>심판 게임</h2>
-        <p>포수 뒤 주심 자리에서 공을 보고 스트라이크와 볼을 판정하세요. 한 판은 10구입니다.</p>
+        <h2>규칙</h2>
+        <p>포수 뒤 주심 자리에서 공을 보고 스트라이크와 볼을 판정합니다. 한 판은 10구입니다.</p>
         <div class="rule">
           <div><span>좌우</span>홈플레이트 폭에서 양쪽 2cm씩 넓힘</div>
           <div><span>상하</span>타자 키의 27.64%~56.35% 높이</div>
           <div><span>판정</span>공이 중간면과 끝면 모두에서 존에 걸치면 스트라이크</div>
           <div><span>스윙</span>현실 모드: 배트 끝이 홈플레이트 쪽 기준선을 넘어가면 스윙, 스윙하면 스트라이크</div>
         </div>
-        <div class="diffs" id="diffs">
-          <button data-d="normal" class="on">보통<small>존이 안 보임, 실제 구속</small></button>
-          <button data-d="hard">어려움<small>구속이 더 빠르고 경계구가 많음, 포수가 미트를 끌어당김</small></button>
-          <button data-d="real">현실<small>심판 마스크 너머로 보고 몸이 흔들림, 대부분 경계구, 체크스윙</small></button>
+        <div class="rule">
+          <div><span>보통</span>존이 안 보임, 실제 구속</div>
+          <div><span>어려움</span>구속이 더 빠르고 경계구가 많음, 포수가 미트를 끌어당김</div>
+          <div><span>현실</span>심판 마스크 너머로 보고 몸이 흔들림, 대부분 경계구, 체크스윙</div>
         </div>
-        <button class="go" id="start">경기 시작</button>
-        <div id="best"></div>
-        <div class="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경</div>
+        <div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경</div>
+        <button class="go" id="infoClose">닫기</button>
       </div>
     </div>
     <div class="ov" id="imgOv"><img id="resImg" alt="결과 이미지"><p>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="btn2"><a id="dl" download="심판게임_결과.png">이미지 받기</a><button id="imgClose">닫기</button></div></div>
@@ -966,7 +989,9 @@ let last=null,diff='normal',st='menu',cur=null,t0=0,idx=0,recs=[],caught=false,e
 const bestKey=d=>'ump_best_'+d;
 function getBest(d){try{return +localStorage.getItem(bestKey(d))||0}catch(e){return 0}}
 function setBest(d,v){try{localStorage.setItem(bestKey(d),v)}catch(e){}}
-function showBest(){const b=getBest(diff);$('best').textContent=b?`${DIFF[diff].name} 최고 기록: ${b}%`:''}
+function showBest(){const b=getBest(diff);$('best').innerHTML=b?`${DIFF[diff].name} 최고 기록<b>${b}%</b>`:'';$('dHint').textContent=DHINT[diff]}
+const DHINT={normal:'존 없이, 실제 구속으로 10구',hard:'더 빠르고 경계구가 많음',real:'마스크 너머로 보고, 체크스윙까지'};
+$('openRule').onclick=()=>{$('info').classList.add('on');$('info').querySelector('.box').scrollTop=0};$('openCredit').onclick=()=>{$('info').classList.add('on');$('credit').scrollIntoView()};$('infoClose').onclick=()=>$('info').classList.remove('on');
 $('diffs').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;document.querySelectorAll('#diffs button').forEach(x=>x.classList.toggle('on',x===b));showBest()};
 function setBtns(on){enabled=on;$('bB').disabled=!on;$('bS').disabled=!on;if(on)btnLab(cur&&cur.cs)}
 // 체크스윙 공은 휘두른 뒤 버튼이 켜질 때 노스윙/스윙으로 바뀜 (노스윙은 볼, 스윙은 스트라이크로 처리)
@@ -1080,6 +1105,7 @@ $('qNo').onclick=()=>{$('quit').classList.remove('on');if(!before)return;
 $('qYes').onclick=()=>{$('quit').classList.remove('on');before=null;bcStop();st='menu';recs=[];idx=0;hud();setBtns(false);ctrl('judge');
   $('card').classList.remove('on');$('speed').classList.remove('on');$('ht').textContent='';$('menu').classList.add('on');showBest()};
 addEventListener('keydown',e=>{
+  if($('info').classList.contains('on')){if(e.key==='Escape')$('info').classList.remove('on');return}
   if($('quit').classList.contains('on')){if(e.key==='Escape')$('qNo').click();return}
   if(e.key==='Escape'){$('home').click();return}
   if(e.key==='ArrowLeft'||e.key==='b'||e.key==='B'){judge('B');e.preventDefault()}
@@ -1138,7 +1164,7 @@ function drawMask(){
 }
 showBest();resize();cur=genPitch();st='menu';requestAnimationFrame(frame);
 {const sb=$('start');sb.disabled=true;sb.textContent='선수 불러오는 중';
- loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{sb.disabled=false;sb.textContent='경기 시작';if(st==='menu')cur=genPitch()})}
+ loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch()})}
 window.__ok=1;
 }
 </script>

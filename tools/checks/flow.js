@@ -6,8 +6,8 @@
   for(let k=0;k<4;k++){let T=0;const step=async s=>{T+=s;window.__T=T*1000;await fr()};t0=0;window.__T=0;await fr();
    for(let j=0;j<60&&!enabled;j++)await step(.1);
    if(k===0){for(let q=0;q<800;q++){const p=genPitch();if(p.truth==='S'&&p.cat==='in'){cur.truth=p.truth;Object.assign(cur,p);break}}}const call=k===0?'B':k%2?'S':'B';judge(call);
-   for(let j=0;j<140&&st!=='card';j++)await step(.1);   // 큰 오심이면 벤치클리어링(8초쯤) 뒤에 카드
-   out.push(`sev ${missSev().toFixed(3)} ${d} ${k} truth ${cur.truth} call ${call} st ${st} card ${$('card').classList.contains('on')} 다음공버튼보임 ${!$('bN').hidden} 판정버튼숨김 ${$('bB').hidden} 체크스윙 ${!!cur.cs} 벤치 ${BC.done===idx} px ${!!PX.cur} rx ${!!RX.cur}`);
+   let bc=false;for(let j=0;j<40&&st!=='card';j++){if(st==='brawl'){bc=true;bcEnd()}await step(.1)}   // 벤치클리어링은 화면을 누른 것처럼 건너뜀(장면 자체는 brawl.js로 확인)
+   out.push(`sev ${missSev().toFixed(3)} ${d} ${k} truth ${cur.truth} call ${call} st ${st} card ${$('card').classList.contains('on')} 다음공버튼보임 ${!$('bN').hidden} 판정버튼숨김 ${$('bB').hidden} 체크스윙 ${!!cur.cs} 벤치 ${bc} px ${!!PX.cur} rx ${!!RX.cur}`);
    for(let j=0;j<30;j++)await step(.1);
    next();await step(.05)}}
  }catch(e){out.push('E '+e.stack)}

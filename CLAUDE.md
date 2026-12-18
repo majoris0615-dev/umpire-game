@@ -98,7 +98,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 |---|---|
 | `serve-game.js` | 포트 8768. `/x/이름.html`이 index.html에 `tools/checks/이름.js`를 끼워 보냄. 시간 고정(`window.__T` ms). 로그는 `tools/out/log3.txt` |
 | `run-check.mjs 이름` | 휴대폰 크기 헤드리스 Edge로 위 페이지를 열고 `window.__done`까지 기다림. 느리면 `DPR=1` |
-| `shot.mjs 이름 출력.png` | 같은 방식으로 열고, 확인 스크립트가 `window.__done`을 켤 때까지(최대 90초) 기다렸다 화면 전체를 찍음 |
+| `shot.mjs 이름 출력.png` | 같은 방식으로 열고(`VH=640`이면 주소창 있는 휴대폰 높이), 확인 스크립트가 `window.__done`을 켤 때까지(최대 90초) 기다렸다 화면 전체를 찍음 |
 | `serve-anim.js`, `run-page.mjs` | 포트 8765. `tools/pages/`의 동작 분석, 내보내기 페이지용 |
 | `decode-img.js` | 확인 스크립트가 로그로 보낸 그림(`IMG data:...`)을 jpg로 꺼냄 |
 | `stop-edge.ps1` | 남은 도구용 Edge 끄기. `powershell -ExecutionPolicy Bypass -File tools/stop-edge.ps1` |

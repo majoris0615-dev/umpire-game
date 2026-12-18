@@ -9,7 +9,7 @@ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JS
 const kill=()=>{try{process.kill(p.pid)}catch{}};setTimeout(()=>{console.log('timeout');kill();process.exit(1)},90000);
 let pg;for(let i=0;i<60&&!pg;i++){await sl(500);try{pg=(await (await fetch(`http://localhost:${port}/json`)).json()).find(t=>t.type==='page')}catch{}}
 ws=new WebSocket(pg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pend[m.id]){pend[m.id](m.result);delete pend[m.id]}};
-await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await send('Page.reload',{});await sl(1500);
+await send('Emulation.setDeviceMetricsOverride',{width:390,height:+(process.env.VH||844),deviceScaleFactor:2,mobile:true});await send('Page.reload',{});await sl(1500);
 const ev=async x=>(await send('Runtime.evaluate',{expression:x,returnByValue:true})).result.value;
 for(let i=0;i<120;i++){if(await ev('!!(window.__dbg&&window.__started)'))break;await sl(500)}
 await sl(2500);for(let i=0;i<180;i++){if(await ev('!!window.__done'))break;await sl(500)}await sl(300);   // 확인 스크립트가 끝날 때까지(최대 90초) 기다렸다 찍음

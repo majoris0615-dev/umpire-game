@@ -72,7 +72,7 @@ button:disabled{opacity:.35;cursor:default}
 .mLinks{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;margin-top:10px}.mLinks>*{justify-content:center}.mLinks svg{margin-right:5px;flex:none}
 body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
 .mLinks button,.mLinks .smokeGo{display:flex;align-items:center;position:static;background:none;border:0;min-height:36px;padding:4px;font:400 13px "Noto Sans KR",sans-serif;color:#8a93a3;text-decoration:none}
-#info{position:fixed;z-index:52}
+#info,#res{position:fixed;z-index:52}
 #info .box{padding:14px 16px}#info .box h2{font-size:24px;margin-bottom:2px}#info .box>p{font-size:13px;margin-bottom:8px;line-height:1.45}#info .rule{font-size:12.5px;line-height:1.42;padding:7px 10px;margin-bottom:8px}#info .rule div{gap:6px}#info .rule span{width:46px}#info .crH{margin-top:10px;padding-top:8px;font-size:12px}#info .credit{font-size:10.5px;line-height:1.45;margin-top:2px}#info .go{position:sticky;bottom:0;width:100%;font-size:17px;min-height:42px;margin:10px 0 0;box-shadow:0 -10px 0 var(--card),0 14px 0 var(--card)}   /* 규칙 창은 한 화면에(작은 휴대폰이면 닫기 버튼이 아래에 붙어 있음) */
 .crH{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 13px "Noto Sans KR",sans-serif;color:var(--mute);text-align:center}.credit{margin-top:6px;font-size:11px;color:#8a93a3;text-align:center}.credit a{color:#aab3c2}
 .go{width:100%;background:var(--strike);color:#1a1200;border:0;font:400 22px/1 "Black Han Sans",sans-serif;min-height:54px}
@@ -88,12 +88,12 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
 #bN{background:#eef1f7;color:#0b1222}
 .btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .legend{font-size:12px;color:var(--mute);margin-top:4px;text-align:center}
-.res .big{font:400 64px/1 "Anton",sans-serif;color:var(--strike)}
-.res .grade{font:400 26px/1.1 "Black Han Sans",sans-serif;margin:4px 0 12px}
-.res .rows{margin-bottom:14px}
-.res .rows span{width:110px}
+.res{padding:16px}.res .big{font:400 52px/1 "Anton",sans-serif;color:var(--strike)}
+.res .grade{font:400 22px/1.1 "Black Han Sans",sans-serif;margin:4px 0 10px}
+.res .rows{margin-bottom:12px;font-size:13px;line-height:1.38}.res .btn2 button{font:700 17px "Noto Sans KR",sans-serif;min-height:50px;letter-spacing:0}   /* 결과 창은 작은 휴대폰에서도 한 화면에, 한 판 더와 처음으로는 같은 글꼴 */
+.res .rows span{width:100px}
 .save{width:100%;margin-bottom:8px;background:#22314f;border-color:#3b5486}
-#imgOv{z-index:5;flex-direction:column;gap:10px;background:rgba(4,6,12,.95)}
+#imgOv{position:fixed;z-index:53;flex-direction:column;gap:10px;background:rgba(4,6,12,.95)}
 #quit{z-index:6}
 #imgOv img{max-width:min(100%,420px);max-height:calc(100% - 120px);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #imgOv p{margin:0;color:#cfd6e8;font-size:14px;text-align:center}

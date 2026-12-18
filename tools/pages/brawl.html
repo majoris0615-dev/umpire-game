@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
+<script type="module">
+// 벤치클리어링 동작 FBX → models/brawl.json (뼈 이름 접두어 없음, 필요한 구간만)
+// 엉덩이의 앞뒤좌우 이동은 트랙에서 빼서 root(t, x, z)로 따로 둠. 게임이 그만큼 선수 자체를 옮겨서, 동작을 이어 붙여도 제자리로 돌아가지 않게
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+const log=s=>fetch('/log',{method:'POST',body:s});
+const key=n=>n.replace(/^mixamorig\d*:?/,'');
+const L=new FBXLoader();
+async function load(n){const o=await L.loadAsync('/models/'+encodeURIComponent(n)+'.fbx');return o.animations.find(a=>a.tracks.length)}
+function pack(clip,t0,t1,lunge=1){const out=[],root={t:[],x:[],z:[]};
+  for(const tr of clip.tracks){const k=key(tr.name.split('.')[0]),prop=tr.name.split('.').pop();
+    if(prop==='scale'||(prop==='position'&&k!=='Hips'))continue;
+    const sz=tr.getValueSize(),T=[],Vv=[];let p0=null;
+    for(let i=0;i<tr.times.length;i++){const t=tr.times[i];if(t<t0-1e-4||t>t1+1e-4)continue;T.push(+(t-t0).toFixed(4));const v=Array.from(tr.values.slice(i*sz,i*sz+sz));
+      if(prop==='position'){if(!p0)p0=v.slice();root.t.push(+(t-t0).toFixed(4));root.x.push(+((v[0]-p0[0])*lunge).toFixed(1));root.z.push(+((v[2]-p0[2])*lunge).toFixed(1));v[0]=p0[0];v[2]=p0[2]}
+      Vv.push(...v.map(x=>+x.toFixed(prop==='position'?1:4)))}
+    if(!T.length){T.push(0);Vv.push(...Array.from(tr.createInterpolant().evaluate(t0)).map(x=>+x.toFixed(prop==='position'?1:4)))}
+    out.push({n:k,p:prop,t:T,v:Vv})}
+  return{d:+(t1-t0).toFixed(3),tr:out,root}}
+try{
+  const J={},S=async(n,f,a,b,l)=>{const c=await load(f);J[n]=pack(c,a,b??c.duration-1e-3,l);await log(n+' '+J[n].d+'s 이동 '+J[n].root.z.at(-1)+'cm')};
+  await S('run','Fast Run',0);   // 맨손 질주(제자리, 반복)
+  await S('brun','Sword And Shield Run',0);   // 배트 들고 질주(제자리, 반복)
+  await S('jump','Standing Melee Run Jump Attack',.3,3.0,.8);   // 달려와 뛰어올라 내려찍기, 1.4초쯤 착지. 앞으로 가는 거리는 80%만
+  await S('kick','Flying Kick',0,1.5,.6);   // 날아 차기, 앞으로 가는 거리는 60%만
+  await S('punch','Punch Combo',0);   // 잽, 잽, 스트레이트(반복)
+  await S('upper','Knee Jabs To Uppercut',3.1,4.4);   // 어퍼컷(0.4초쯤 맞음)
+  const s=JSON.stringify(J);await log('size '+s.length);await fetch('/brawl.json',{method:'POST',body:s});
+}catch(e){await log('E '+e.stack)}
+window.__done=1;
+</script></body></html>

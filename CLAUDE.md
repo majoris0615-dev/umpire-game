@@ -59,7 +59,7 @@
 - **1루심 모드**(`role`, `FB`, `fbGen`, `fbFrame`): 처음 화면 위 탭(주심, 1루심)으로 고름. 내야 땅볼 10플레이, 세이프/아웃 판정. 난이도 없음, 기록 키 `ump1_best`.
   - 플레이마다 공 도착(tB), 발 도착(tF), 아웃 완성(tO)을 먼저 정하고 장면을 맞춤. 특이 상황(점프 포구, 발 떨어짐)은 한 판에 1~2번.
   - 동작은 `models/first.json`(`tools/pages/first.html`로 만듦). 1루심을 처음 고를 때 받음. 자세한 건 `docs/1루심_설계.md` 11장.
-- **효과음 파일**: `models/catch.wav`(포구, 미트), `models/batdrop.wav`(배트 떨어짐). Freesound CC0 녹음을 잘라 줄인 것이고 원본은 git에 넣지 않음. 1루심 콜 `models/call_safe.wav`, `call_out.wav`는 윈도 한국어 음성(Heami)으로 "세입!", "아웃!"을 읽혀 남자 목소리로 낮춘 것(만든 스크립트와 다른 후보는 `tools/out/voice`). 파일을 못 받으면 잡음으로 만든 소리로 대신함.
+- **효과음 파일**: `models/catch.wav`(포구, 미트), `models/batdrop.wav`(배트 떨어짐), `models/hit.wav`(1루심 모드 타격). Freesound CC0 녹음을 잘라 줄인 것이고 원본은 git에 넣지 않음. 1루심 콜 `models/call_safe.wav`, `call_out.wav`는 윈도 한국어 음성(Heami)으로 "세입!", "아웃!"을 읽혀 남자 목소리로 낮춘 것(만든 스크립트와 다른 후보는 `tools/out/voice`). 파일을 못 받으면 잡음으로 만든 소리로 대신함.
 - **처음 화면(전광판)**: 상자 없이 경기장 위에 제목과 최고 기록, 아래에 난이도 세 칸과 "플레이볼". 규칙과 크레딧(라이선스 표시)은 `#info` 창. 메뉴가 떠 있는 동안 상단 바와 판정 버튼은 숨김.
 - **판정 카드**: 휴대폰에서는 타자 반대쪽 옆에 뜸(`#card.cR/.cL`).
 - **흡연장** `smoke/index.html`: 친구가 만든 디지털 흡연장.

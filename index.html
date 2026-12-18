@@ -161,7 +161,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
           <div><span>1루심</span>공을 쥔 1루수가 베이스를 밟고 있을 때 주자 발이 늦게 닿으면 아웃, 먼저 닿으면 세이프</div>
           <div><span>소리</span>공이 글러브에 들어가는 소리와 발이 베이스를 밟는 소리</div>
         </div>
-        <div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경<br>효과음: <a href="https://freesound.org/s/816984/" target="_blank" rel="noopener">Catching a baseball glove</a> by luisa_sanchez, <a href="https://freesound.org/s/637200/" target="_blank" rel="noopener">Baseball bat wood drop</a> by kyles, CC0</div>
+        <div class="credit" id="credit">헬멧 모델: <a href="https://sketchfab.com/3d-models/baseball-helmet-d57310b328e043648447cf6bf0ba3131" target="_blank" rel="noopener">Baseball Helmet</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 색상 변경<br>글러브 모델: <a href="https://sketchfab.com/3d-models/mitt-afa868196f2e401f8be67d5f20c27e37" target="_blank" rel="noopener">Mitt</a> by Microsoft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 크기 줄임, 색상 변경<br>효과음: <a href="https://freesound.org/s/816984/" target="_blank" rel="noopener">Catching a baseball glove</a> by luisa_sanchez, <a href="https://freesound.org/s/637200/" target="_blank" rel="noopener">Baseball bat wood drop</a> by kyles, <a href="https://freesound.org/s/628352/" target="_blank" rel="noopener">Hitting a Finnish baseball</a> by urkki69, CC0</div>
         <button class="go" id="infoClose">닫기</button>
       </div>
     </div>
@@ -990,7 +990,8 @@ function fbRT(now){const c=cur,E=fbEvents(c),a=E[0].t-.45,sp=.25,hold=.6;let r=(
   const tail=.25/sp;if(r<tail)return t+r*sp;c.rpEnd=true;rvEnd();return t+.25}
 function fbRCam(){const p=V(FBASE.x+3.2,.55,FBASE.z-3.2);cam3.position.copy(p);cam3.lookAt(V(FBASE.x-.3,.45,FBASE.z+.3));cam3.fov=40;cam3.updateProjectionMatrix()}
 function fbReplay(){if(st!=='card')return;$('card').classList.remove('on');st='freplay';cur.rpEnd=false;$('bN').disabled=$('bR').disabled=true;t0=performance.now()}
-function crack(){if(!ac||muted)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='highpass';f.frequency.value=1800;gn.gain.setValueAtTime(.5,t);gn.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R()*1.5,.12)}
+// 타격 소리: 녹음 파일(models/hit.wav, Freesound CC0), 받기 전이면 잡음으로 만든 소리
+function crack(){if(!ac||muted)return;if(hitB){const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=hitB;gn.gain.value=.8;s.connect(gn).connect(ac.destination);s.start();return}const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='highpass';f.frequency.value=1800;gn.gain.setValueAtTime(.5,t);gn.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R()*1.5,.12)}
 function tap(){if(!ac||muted)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=900;f.Q.value=1.2;gn.gain.setValueAtTime(.55,t);gn.gain.exponentialRampToValueAtTime(.001,t+.07);s.connect(f).connect(gn).connect(ac.destination);s.start(t,R()*1.5,.1)}
 function fbNext(){idx++;cur=fbGen(FB.spec[idx]||null);caught=false;rec=null;st='live';t0=performance.now();setBtns(false);btnLab(false);ctrl('judge');
   $('card').classList.remove('on');$('speed').classList.remove('on');hud();$('ht').textContent=cur.ss?'유격수 땅볼':'2루수 땅볼'}
@@ -1117,8 +1118,8 @@ function drawMarks(){
 }
 
 /* ---------- 소리 ---------- */
-let ac=null,nb=null,muted=false,crowd=null,catchB=null,batB=null,callB={};
-function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const [f,k] of [['catch',x=>catchB=x],['batdrop',x=>batB=x],['call_safe',x=>callB.S=x],['call_out',x=>callB.O=x]])fetch(`models/${f}.wav`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,k,()=>{})).catch(()=>{});nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+let ac=null,nb=null,muted=false,crowd=null,catchB=null,batB=null,hitB=null,callB={};
+function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const [f,k] of [['catch',x=>catchB=x],['batdrop',x=>batB=x],['call_safe',x=>callB.S=x],['call_out',x=>callB.O=x],['hit',x=>hitB=x]])fetch(`models/${f}.wav`).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,k,()=>{})).catch(()=>{});nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
   const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=600;crowd=ac.createGain();crowd.gain.value=.035;s.connect(f).connect(crowd).connect(ac.destination);s.start()}catch(e){ac=null}}
 // 공이 글러브, 미트에 들어가는 소리: 녹음 파일(models/catch.wav, Freesound CC0), 받기 전이면 잡음으로 만든 소리
 // 배트가 땅에 떨어져 튀는 소리(models/batdrop.wav, Freesound CC0). v는 크기, 멀면 작게

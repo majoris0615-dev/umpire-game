@@ -480,7 +480,7 @@ function upBall(t,ghost){
 }
 /* ---------- Mixamo 선수 모델 (models/lewis.glb: 몸 하나 + 동작 pitch, bat, catch, swing) ---------- */
 // TR: 투구 동작에서 공이 손을 떠나는 시각(초). 게임의 WIND와 같아야 함
-const MD={ok:false,rel:null};
+const MD={ok:false,rel:null,wait:true};   // wait: 선수 모델을 받는 중. 그동안은 간이 선수(막대 모양)를 그리지 않고 빈 경기장만 보여 줌
 function boneMap(o){const m={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!m[k])m[k]=c}});return m}
 function inst(gl,clipName,tint){
   const o=skClone(gl.scene);
@@ -1123,7 +1123,7 @@ function frame(now){
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
   if(hell){g.translate(W/2+sx,H/2+sy);g.rotate(rot);g.scale(1.04,1.04);g.translate(-W/2,-H/2)}
   cam3.position.set(cam.x,cam.y,-cam.z);cam3.rotation.set(cam.p,0,0);
-  const on=!!cur;pit.grp.visible=bat.grp.visible=catc.grp.visible=mitt.visible=on;if(MD.ok)PM.o.visible=BM.o.visible=CM.o.visible=batStick.visible=on;
+  const on=!!cur;pit.grp.visible=bat.grp.visible=catc.grp.visible=mitt.visible=on&&!MD.wait;if(MD.ok)PM.o.visible=BM.o.visible=CM.o.visible=batStick.visible=on;
   if(!on){handBall.visible=ballM.visible=false;ghosts.forEach(m=>m.visible=false);renderer.render(scene,cam3);return}
   let el,tf,ph;
   if(st==='review'){tf=revTf(now);el=WIND+tf}
@@ -1164,7 +1164,7 @@ function drawMask(){
 }
 showBest();resize();cur=genPitch();st='menu';requestAnimationFrame(frame);
 {const sb=$('start');sb.disabled=true;sb.textContent='선수 불러오는 중';
- loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch()})}
+ loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{MD.wait=false;sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch()})}
 window.__ok=1;
 }
 </script>

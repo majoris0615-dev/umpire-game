@@ -60,6 +60,12 @@
   - 플레이마다 공 도착(tB), 발 도착(tF), 아웃 완성(tO)을 먼저 정하고 장면을 맞춤. 특이 상황(점프 포구, 발 떨어짐)은 한 판에 1~2번.
   - 동작은 `models/first.json`(`tools/pages/first.html`로 만듦). 1루심을 처음 고를 때 받음. 자세한 건 `docs/1루심_설계.md` 11장.
 - **효과음 파일**: `models/catch.wav`(포구, 미트), `models/batdrop.wav`(배트 떨어짐), `models/hit.wav`(1루심 모드 타격). Freesound CC0 녹음을 잘라 줄인 것이고 원본은 git에 넣지 않음. 1루심 콜 `models/call_safe.wav`, `call_out.wav`는 윈도 한국어 음성(Heami)으로 "세입!", "아웃!"을 읽혀 남자 목소리로 낮춘 것(만든 스크립트와 다른 후보는 `tools/out/voice`). 파일을 못 받으면 잡음으로 만든 소리로 대신함.
+- **순위**(`RK`, `rkUpload`, `rkShow`): Supabase 프로젝트 `umpire-game`(서울, ID `njcdiemdzkvscpbkxwfp`)의 `scores` 표. 표 만드는 SQL은 `docs/ranking.sql`.
+  - 결과 화면에서 닉네임을 넣고 "기록 올리기". 판(`normal`, `hard`, `real`, `first`)마다 순위, 맞힌 비율 높은 순, 같으면 평균 판정 시간 짧은 순.
+  - 처음 화면 아래 "순위" 창: 상위 20명, 내 기록이 밖이면 "내 순위" 줄. 내 최고 기록 id는 `localStorage` `ump_rk_<판>`, 닉네임은 `ump_name`.
+  - 게임에 들어간 키는 공개용(publishable)뿐. 읽기와 올리기만 되고 고치기, 지우기는 막힘. 지우려면 대시보드 SQL Editor.
+  - 무료 프로젝트는 일주일 동안 요청이 없으면 일시 정지됨. 그러면 순위만 "불러오지 못했습니다"가 뜨고 게임은 그대로. 대시보드에서 Restore.
+  - 확인: `rank.js`는 실제 서버에 읽기와 거절되는 올리기만 보내고 나머지는 가짜 응답으로. 실제 기록을 남기는 시험은 하지 말 것.
 - **처음 화면(전광판)**: 상자 없이 경기장 위에 제목과 최고 기록, 아래에 난이도 세 칸과 "플레이볼". 규칙과 크레딧(라이선스 표시)은 `#info` 창. 메뉴가 떠 있는 동안 상단 바와 판정 버튼은 숨김.
 - **판정 카드**: 휴대폰에서는 타자 반대쪽 옆에 뜸(`#card.cR/.cL`).
 - **흡연장** `smoke/index.html`: 친구가 만든 디지털 흡연장.
@@ -104,6 +110,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 - `menu-a.js`: 처음 화면을 휴대폰 크기로 찍기용(`shot.mjs menu-a 출력.png`)
 - `brawl.js`: 벤치클리어링 장면을 시간별로 찍고 끝난 뒤 카드가 나오는지 (타자 팀, 수비 팀)
 - `first-flow.js`: 1루심 한 판 흐름(메뉴 탭, 10플레이, 카드, 판독 넘기기, 결과, 기록, 주심으로 돌아가기). `first-shot.js`, `first-close.js`, `first-top.js`: 1루심 장면 찍기. `first-menu.js`, `first-res.js`: `shot.mjs`로 처음 화면, 결과 이미지
+- `rank.js`, `rank-res.js`: 순위 창과 결과 화면 기록 올리기 (`shot.mjs`로 찍음)
 - `bake-kit.js`: 유니폼 그림 만들기. 유니폼 색이나 번호(`KIT`)를 바꾸면 이걸 돌린 뒤 `node tools/bake-kit.mjs`로 `models/kit_*.webp`를 다시 만들 것. 게임은 이 그림을 그대로 씀(접속마다 칠하면 몇 초 걸려서)
 
 확인 스크립트 작성 요령:

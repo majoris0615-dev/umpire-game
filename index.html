@@ -63,7 +63,9 @@ button:disabled{opacity:.35;cursor:default}
 .diffs{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(255,255,255,.08);border-radius:14px;padding:4px}
 .diffs button{background:none;border:0;border-radius:11px;min-height:50px;font:400 19px/1 "Black Han Sans",sans-serif;color:var(--mute)}
 .diffs button.on{background:var(--ink);color:#0b0f18}
-.roles{grid-template-columns:repeat(2,1fr);margin-bottom:10px}.diffs[hidden]{display:none}
+.roles{grid-template-columns:repeat(2,1fr);margin-bottom:10px}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:4px}.up input{min-width:0;font:500 16px "Noto Sans KR",sans-serif;color:var(--ink);background:#0f1626;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.upMsg{min-height:22px;margin-bottom:8px;font-size:14px;color:var(--mute)}.upMsg b{color:var(--ink)}   /* 결과 화면 기록 올리기 */
+#rank{position:fixed;z-index:52}#rank .diffs{grid-template-columns:repeat(4,1fr);margin-bottom:10px}#rank .diffs button{font-size:16px;min-height:42px}#rank h2{font-size:28px}#rkList{min-height:200px;font-size:14px}#rkList div{display:grid;grid-template-columns:30px minmax(0,1fr) 46px 52px;gap:6px;padding:5px 2px;border-bottom:1px solid var(--line)}#rkList div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rkList div span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}#rkList .me{color:var(--strike);font-weight:700}#rkList p{margin:24px 0;text-align:center}#rank .go{width:100%;margin-top:12px}   /* 순위 창 */.diffs[hidden]{display:none}
 #card.fbc #mini,#card.fbc .legend{display:none}
 #dHint{margin:12px 0 16px;font-size:14px;color:#c9d1e3;text-align:center}
 #menu .go{min-height:64px;border-radius:16px;font-size:27px}
@@ -139,7 +141,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
         <div class="diffs" id="diffs"><button data-d="normal" class="on">보통</button><button data-d="hard">어려움</button><button data-d="real">현실</button></div>
         <div id="dHint">존 없이, 실제 구속으로 10구</div>
         <button class="go" id="start">플레이볼</button>
-        <div class="mLinks"><button id="openRule">규칙</button><a class="smokeGo" href="smoke/">흡연하러 가기</a><button id="openCredit">크레딧</button></div>
+        <div class="mLinks"><button id="openRule">규칙</button><button id="openRank">순위</button><a class="smokeGo" href="smoke/">흡연하러 가기</a><button id="openCredit">크레딧</button></div>
       </div>
     </div>
     <div class="ov" id="info">
@@ -167,6 +169,7 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
     </div>
     <div class="ov" id="imgOv"><img id="resImg" alt="결과 이미지"><p>저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="btn2"><a id="dl" download="심판게임_결과.png">이미지 받기</a><button id="imgClose">닫기</button></div></div>
     <div class="ov" id="quit"><div class="box"><h2 style="font-size:28px">경기를 그만둘까요?</h2><p>이번 판 기록은 저장되지 않습니다.</p><div class="btn2"><button id="qYes">그만두기</button><button id="qNo" class="go" style="font-size:18px;min-height:44px">계속하기</button></div></div></div>
+    <div class="ov" id="rank"><div class="box"><h2>순위</h2><div class="diffs" id="rkTabs"><button data-b="normal">보통</button><button data-b="hard">어려움</button><button data-b="real">현실</button><button data-b="first">1루심</button></div><div id="rkList"></div><button class="go" id="rankClose">닫기</button></div></div>
     <div class="ov" id="res">
       <div class="box res" id="resBox"></div>
     </div>
@@ -1208,12 +1211,33 @@ function results(){
   const rows=[['난이도',DIFF[diff].name],['맞힌 공',`${ok} / ${recs.length}`],['경계구',ed.length?`${edo} / ${ed.length}`:'-'],...(recs.some(r=>r.cs)?[['체크스윙',`${recs.filter(r=>r.cs&&r.ok).length} / ${recs.filter(r=>r.cs).length}`]]:[]),...(BC.hits?[['맞은 횟수',`${BC.hits}대`]]:[]),['평균 판정 시간',`${art}초`],['최고 구속',`${Math.max(...recs.map(r=>r.kmh))}km/h`],
     ...Object.entries(by).map(([k,v])=>[k,`${v[0]} / ${v[1]}`]),['최고 기록',`${Math.max(prev,acc)}%`+(nb?' (새 기록)':'')]];
   if(fbm)rows.splice(0,rows.length,['자리','1루심'],['맞힌 플레이',`${ok} / ${recs.length}`],['아슬아슬',fe.length?`${fe.filter(r=>r.ok).length} / ${fe.length}`:'-'],...(fsp.length?[['특이 상황',`${fsp.filter(r=>r.ok).length} / ${fsp.length}`]]:[]),['평균 판정 시간',`${art}초`],['최고 기록',`${Math.max(prev,acc)}%`+(nb?' (새 기록)':'')]);   // 1루심 결과 줄
-  $('resBox').innerHTML=`<div class="big">${acc}%</div><div class="grade">${grade}</div><div class="rows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><button id="saveImg" class="save">결과 이미지 저장</button><div class="btn2"><button id="again" class="go">한 판 더</button><button id="toMenu">${fbm?'처음으로':'난이도 바꾸기'}</button></div>`;
+  $('resBox').innerHTML=`<div class="big">${acc}%</div><div class="grade">${grade}</div><div class="rows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="up"><input id="nick" maxlength="10" placeholder="닉네임" autocomplete="off"><button id="upBtn">기록 올리기</button></div><div class="upMsg" id="upMsg"></div><button id="saveImg" class="save">결과 이미지 저장</button><div class="btn2"><button id="again" class="go">한 판 더</button><button id="toMenu">${fbm?'처음으로':'난이도 바꾸기'}</button></div>`;
   $('res').classList.add('on');
   last={acc,grade,ok,n:recs.length,ed:ed.length,edo,art,rows:rows.slice(1),recs:recs.slice(),diff:fbm?'1루심':DIFF[diff].name,fb:fbm};
-  $('saveImg').onclick=saveImage;
+  $('saveImg').onclick=saveImage;$('nick').value=localStorage.getItem('ump_name')||'';$('upBtn').onclick=()=>rkUpload({board:fbm?'first':diff,acc,ok,rt:art==='-'?null:+art});
   $('again').onclick=start;$('toMenu').onclick=()=>{$('res').classList.remove('on');$('menu').classList.add('on');showBest()};
 }
+/* ---------- 순위 (Supabase scores 표: board, name, acc, ok, rt) ---------- */
+const RK={u:'https://njcdiemdzkvscpbkxwfp.supabase.co/rest/v1/scores',k:'sb_publishable_wgBld-l9O33--g-g8N_6SA_HuJxYTCP',bad:['시발','씨발','ㅅㅂ','병신','ㅂㅅ','개새','좆','지랄','fuck','shit']};
+function rkReq(q,o={}){return fetch(RK.u+q,{...o,headers:{apikey:RK.k,'Content-Type':'application/json',...(o.headers||{})}}).then(r=>{if(!r.ok)throw new Error(r.status);return r})}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// 같은 판에서 나보다 앞선 기록 수 + 1 = 순위. 맞힌 비율이 높을수록, 같으면 판정 시간이 짧을수록 앞. 판정 시간이 없으면 동점 중 맨 뒤
+function rkRank(b,acc,rt){const q=rt==null?`or=(acc.gt.${acc},and(acc.eq.${acc},rt.not.is.null))`:`or=(acc.gt.${acc},and(acc.eq.${acc},rt.lt.${rt}))`,cnt=r=>+(r.headers.get('content-range')||'/0').split('/')[1];
+  return Promise.all([rkReq(`?board=eq.${b}&${q}&select=id`,{headers:{Prefer:'count=exact',Range:'0-0'}}),rkReq(`?board=eq.${b}&select=id`,{headers:{Prefer:'count=exact',Range:'0-0'}})]).then(([a,t])=>({n:cnt(a)+1,all:cnt(t)}))}
+function rkUpload(r){const name=$('nick').value.trim(),m=$('upMsg');
+  if(!name){m.textContent='닉네임을 입력해 주세요.';return}if(RK.bad.some(w=>name.toLowerCase().includes(w))){m.textContent='쓸 수 없는 닉네임입니다.';return}
+  localStorage.setItem('ump_name',name);$('upBtn').disabled=true;m.textContent='올리는 중';
+  rkReq('',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({...r,name})}).then(x=>x.json()).then(([row])=>{
+    const k='ump_rk_'+r.board,pv=JSON.parse(localStorage.getItem(k)||'null');if(!pv||r.acc>pv.acc||(r.acc===pv.acc&&r.rt!=null&&(pv.rt==null||r.rt<pv.rt)))localStorage.setItem(k,JSON.stringify({id:row.id,acc:r.acc,rt:r.rt}));
+    return rkRank(r.board,r.acc,r.rt)}).then(({n,all})=>{m.innerHTML=`순위: <b>${n}위</b> / ${all}명`;$('upBtn').textContent='올림'})
+  .catch(()=>{m.textContent='기록을 올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.';$('upBtn').disabled=false})}
+function rkShow(b){const L=$('rkList');[...$('rkTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.b===b));L.innerHTML='<p>불러오는 중</p>';const my=JSON.parse(localStorage.getItem('ump_rk_'+b)||'null');
+  rkReq(`?board=eq.${b}&select=id,name,acc,rt&order=acc.desc,rt.asc.nullslast,created_at.asc&limit=20`).then(x=>x.json()).then(rows=>{
+    if(!rows.length){L.innerHTML='<p>아직 기록이 없습니다</p>';return}
+    L.innerHTML=rows.map((r,i)=>`<div class="${my&&r.id===my.id?'me':''}"><span>${i+1}</span><span>${esc(r.name)}</span><span>${r.acc}%</span><span>${r.rt==null?'-':r.rt.toFixed(2)+'초'}</span></div>`).join('');
+    if(my&&!rows.some(r=>r.id===my.id))rkRank(b,my.acc,my.rt).then(({n})=>{if($('rkTabs').querySelector('.on')?.dataset.b===b)L.insertAdjacentHTML('beforeend',`<div class="me"><span></span><span>내 순위: ${n}위</span><span>${my.acc}%</span><span>${my.rt==null?'-':my.rt.toFixed(2)+'초'}</span></div>`)}).catch(()=>{})})
+  .catch(()=>{L.innerHTML='<p>순위를 불러오지 못했습니다</p>'})}
+$('openRank').onclick=()=>{$('rank').classList.add('on');rkShow(role==='first'?'first':diff)};$('rankClose').onclick=()=>$('rank').classList.remove('on');$('rkTabs').onclick=e=>{const b=e.target.dataset?.b;if(b)rkShow(b)};
 /* ---------- 결과 이미지 ---------- */
 function saveImage(){
   if(!last)return;
@@ -1267,6 +1291,8 @@ $('qNo').onclick=()=>{$('quit').classList.remove('on');if(!before)return;
 $('qYes').onclick=()=>{$('quit').classList.remove('on');before=null;bcStop();st='menu';recs=[];idx=0;hud();setBtns(false);ctrl('judge');
   $('card').classList.remove('on');$('speed').classList.remove('on');$('ht').textContent='';$('menu').classList.add('on');showBest()};
 addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT'){if(e.key==='Enter')$('upBtn')?.click();return}
+  if($('rank').classList.contains('on')){if(e.key==='Escape')$('rank').classList.remove('on');return}
   if($('info').classList.contains('on')){if(e.key==='Escape')$('info').classList.remove('on');return}
   if($('quit').classList.contains('on')){if(e.key==='Escape')$('qNo').click();return}
   if(e.key==='Escape'){$('home').click();return}

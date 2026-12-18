@@ -3,7 +3,7 @@
  for(let i=0;i<150&&!MD.ok;i++)await sl(200);role='first';await fbLoad();start();await fr();
  const cv=renderer.domElement,CW=180,CH=Math.round(CW*cv.height/cv.width),shots=[];const C=new T3.PerspectiveCamera(30,cv.width/cv.height,.05,500);
  const shot=lab=>{const c=document.createElement('canvas');c.width=CW;c.height=CH;const o=c.getContext('2d');o.drawImage(cv,0,0,CW,CH);o.fillStyle='#ff0';o.font='bold 11px sans-serif';o.fillText(lab,4,13);shots.push(c)};
- const at=async t=>{window.__T=(t-(cur.tH||0))*1000;await fr();await fr()};
+ const at=async t=>{window.__T=(t-(cur.t00||0))*1000;await fr();await fr()};
  const pick=k=>{let c;for(let i=0;i<40;i++){c=fbGen(k==='jump'||k==='off'?k:null);if(c.kind===k&&c.ss)break}return c};
  for(const k of ['normal','high','jump']){cur=pick(k);const c=cur;st='live';rec=null;t0=0;
   // 내야수: 옆에서

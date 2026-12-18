@@ -5,7 +5,7 @@
  role='first';$('roles').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r==='first'));showBest();await fbLoad();
  const cv=renderer.domElement,g2=g.canvas,CW=180,CH=Math.round(CW*cv.height/cv.width),COLS=5,O=document.createElement('canvas');let n=0;const shots=[];
  const shot=lab=>{const c=document.createElement('canvas');c.width=CW;c.height=CH;const o=c.getContext('2d');o.drawImage(cv,0,0,CW,CH);o.drawImage(g2,0,0,CW,CH);o.fillStyle='#ff0';o.font='bold 11px sans-serif';o.fillText(lab,4,13);shots.push(c)};
- const at=async t=>{window.__T=(t-(cur.tH||0))*1000;await fr();await fr()};
+ const at=async t=>{window.__T=(t-(cur.t00||0))*1000;await fr();await fr()};
  start();await fr();
  for(const k of kinds){cur=fbGen(k==='normal'||k==='high'?null:k);if(k==='high')cur=(()=>{let c;for(let i=0;i<30;i++){c=fbGen(null);if(c.kind==='high')break}return c})();
   if(k==='normal'){for(let i=0;i<30&&cur.kind!=='normal';i++)cur=fbGen(null)}

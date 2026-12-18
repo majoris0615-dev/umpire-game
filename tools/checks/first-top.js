@@ -3,7 +3,7 @@
  for(let i=0;i<150&&!MD.ok;i++)await sl(200);role='first';await fbLoad();start();await fr();
  const cv=renderer.domElement,CW=180,CH=Math.round(CW*cv.height/cv.width),shots=[];const C=new T3.PerspectiveCamera(30,cv.width/cv.height,.05,500);
  const shot=lab=>{const c=document.createElement('canvas');c.width=CW;c.height=CH;const o=c.getContext('2d');o.drawImage(cv,0,0,CW,CH);o.fillStyle='#ff0';o.font='bold 11px sans-serif';o.fillText(lab,4,13);shots.push(c)};
- const at=async t=>{window.__T=(t-(cur.tH||0))*1000;await fr();await fr()};
+ const at=async t=>{window.__T=(t-(cur.t00||0))*1000;await fr();await fr()};
  for(const ss of [true,false]){let c;for(let i=0;i<40;i++){c=fbGen(null);if(c.ss===ss&&c.kind==='normal')break}cur=c;st='live';rec=null;t0=0;
   for(const t of [c.tP0,c.tR-.1,c.tR+.05]){await at(t);const p=FB.F.o.position;C.position.set(p.x,9,p.z+.01);C.up.set(0,0,-1);C.lookAt(p.x,0,p.z);window.__cam=C;await fr();shot((ss?'유격수':'2루수')+' 위 '+t.toFixed(2))}
   await at(c.tF);const b=V(FBASE.x,0,FBASE.z);C.position.set(b.x,6,b.z+.01);C.lookAt(b.x,0,b.z);window.__cam=C;await fr();shot('베이스 위 발 도착');

@@ -10,7 +10,7 @@
  $('start').click();for(let i=0;i<50&&st!=='live';i++)await sl(100);
  out.push(`시작: 상태 ${st}, 특이 ${JSON.stringify(FB.spec)}, 버튼 ${$('bB').firstChild.nodeValue}/${$('bS').firstChild.nodeValue}`);
  let errs=0;
- for(let k=1;k<=10;k++){const c=cur;window.__T=(c.tEnd-c.tH+.15)*1000;await fr();await fr();await fr();
+ for(let k=1;k<=10;k++){const c=cur;window.__T=(c.tEnd-c.t00+.15)*1000;await fr();await fr();await fr();
    const en=!$('bB').disabled;const call=R()<.5?'B':'S';$(call==='B'?'bB':'bS').click();await sl(520);await fr();
    const ok=st==='card'&&$('card').classList.contains('on')&&!$('bN').hidden;if(!ok)errs++;
    out.push(`${k} ${c.kind} 정답 ${c.truth} 차 ${c.d} 버튼켜짐 ${en} → ${rec.call} ${rec.ok?'정답':'오심'}, 카드 ${ok}`);

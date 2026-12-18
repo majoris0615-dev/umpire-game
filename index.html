@@ -492,7 +492,14 @@ function inst(gl,clipName,tint){
 // 유니폼 칠하기: Lewis는 몸과 옷이 한 장의 텍스처라, 삼각형마다 위치(cm)와 원래 색으로 셔츠, 바지, 스타킹, 벨트, 손(장갑)을 가려 그 부분만 새 색으로 칠함
 // 원래 옷의 밝기 변화(주름)는 남기고 색만 바꿈. 셔츠 가장자리(목둘레, 소매 끝)와 단추줄에 테두리, 가슴에 번호 (x+는 입은 사람의 왼쪽)
 // 좌타자는 모델을 좌우로 뒤집어 쓰므로 번호만 뒤집어 그린 텍스처를 따로 만듦
-function paintKit(P,o){P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Body$/.test(c.name))return;const m=c.material,src=m.map;if(!src||!src.image)return;
+// 유니폼: 미리 칠해 둔 그림(models/kit_*.webp, tools/checks/bake-kit.js로 만듦)을 그대로 씀. 접속할 때마다 칠하면 휴대폰에서 몇 초 걸려서
+// 번호는 모두 같음(타자 88, 투수 8: 좌타자, 왼손 투수처럼 모델을 좌우로 뒤집어도 같아 보이는 숫자). 그림을 못 받았을 때만 그 자리에서 칠함
+// 타자: 흰 바탕에 파란 테두리, 파란 번호, 파란 스타킹, 벨트, 장갑 (라이온즈풍, 로고와 글자는 넣지 않음). 투수와 포수: 상대 팀 회색 원정 유니폼에 남색
+const KIT={bat:{size:2048,shirt:0xf3f4f6,pants:0xf0f1f3,sock:0x0c4da2,belt:0x0c4da2,glove:0x1a56b0,pipe:0x0c4da2,num:88,numCol:'#0c4da2',numEdge:'rgba(255,255,255,.6)'},
+  pit:{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a,pipe:0x1d2a4a,num:8,numCol:'#1d2a4a'},cat:{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a}};
+function useKit(P,name,tex){if(!tex){paintKit(P,KIT[name]);return}
+  P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Body$/.test(c.name))return;const m=c.material,src=m.map;if(src){tex.flipY=src.flipY;tex.encoding=src.encoding;tex.wrapS=src.wrapS;tex.wrapT=src.wrapT}tex.anisotropy=4;tex.needsUpdate=true;P.kitMat=m;P.texR=P.texL=tex;m.map=tex;m.needsUpdate=true})}
+function paintKit(P,o){P.o.traverse(c=>{if(!c.isSkinnedMesh||!/Body$/.test(c.name))return;const m=c.material;if(!m.userData.src)m.userData.src=m.map;const src=m.userData.src;if(!src||!src.image)return;   // 여러 번 칠해도 늘 원본 그림에서 칠함
   const im=src.image,W=Math.min(o.size||1024,im.width),H=W,g=c.geometry,Pp=g.attributes.position,U=g.attributes.uv,I=g.index;
   const sm=document.createElement('canvas');sm.width=sm.height=256;const sx=sm.getContext('2d');sx.drawImage(im,0,0,256,256);const sd=sx.getImageData(0,0,256,256).data;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(im,0,0,W,H);
@@ -636,16 +643,15 @@ function ballInHand(P,out){P.B.RightHand.getWorldPosition(hb);(P.B.RightHandMidd
 function loadModels(onP){
   const ml=new GLTFLoader().loadAsync('models/mitt.glb').catch(e=>{console.warn('글러브 모델을 못 불러와 기본 미트로 진행',e);return null});
   const hl=new GLTFLoader().loadAsync('models/baseball_helmet/scene.gltf').catch(e=>{console.warn('헬멧 모델을 못 불러와 기본 헬멧으로 진행',e);return null});
+  const kl=Promise.all(['bat','pit','cat'].map(n=>new T3.TextureLoader().loadAsync('models/kit_'+n+'.webp').catch(()=>null)));   // 미리 칠해 둔 유니폼 그림
   const nf=()=>new Promise(r=>requestAnimationFrame(()=>r()));   // 무거운 준비를 여러 프레임에 나눠서 화면이 오래 멈추지 않게
-  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>Promise.all([hl,ml]).then(async([hg,mg])=>{
+  return new GLTFLoader().loadAsync('models/lewis.glb',e=>{if(e.total)onP(e.loaded/e.total)}).then(gl=>Promise.all([hl,ml,kl]).then(async([hg,mg,kt])=>{
     MD.gl=gl;PM=inst(gl,'pitch',{});
     BM=inst(gl,'bat',{});
     {const sc=gl.animations.find(a=>a.name==='swing');if(sc){const a=BM.mx.clipAction(sc);a.play();a.setEffectiveWeight(0);BM.sw=a}}   // 타격 준비 동작
     CM=inst(gl,'catch',{});
     // 타자: 흰 바탕에 파란 테두리, 파란 번호, 파란 스타킹, 벨트, 장갑 (라이온즈풍, 로고와 글자는 넣지 않음). 투수와 포수: 상대 팀 회색 원정 유니폼에 남색
-    await nf();paintKit(BM,{size:2048,shirt:0xf3f4f6,pants:0xf0f1f3,sock:0x0c4da2,belt:0x0c4da2,glove:0x1a56b0,pipe:0x0c4da2,num:1+Math.floor(R()*99),numCol:'#0c4da2',numEdge:'rgba(255,255,255,.6)',mirror:true});
-    await nf();paintKit(PM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a,pipe:0x1d2a4a,num:1+Math.floor(R()*60),numCol:'#1d2a4a'});
-    await nf();paintKit(CM,{shirt:0xb7bcc5,pants:0xb2b7c0,sock:0x1d2a4a,belt:0x1d2a4a});
+    useKit(BM,'bat',kt[0]);useKit(PM,'pit',kt[1]);useKit(CM,'cat',kt[2]);
     [BM,CM,PM].forEach(P=>P.o.traverse(c=>{if(/Hair$/.test(c.name))c.visible=false}));   // 헬멧 밖으로 머리카락이 삐져나오지 않게
     elbowGuard(BM);
     onHead(PM,(g,P)=>capG(g,mNavy,P));

@@ -99,6 +99,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 - `checkswing.js`: 체크스윙 멈춘 정도별 주심 화면과 판독 영상
 - `menu-a.js`: 처음 화면을 휴대폰 크기로 찍기용(`shot.mjs menu-a 출력.png`)
 - `brawl.js`: 벤치클리어링 장면을 시간별로 찍고 끝난 뒤 카드가 나오는지 (타자 팀, 수비 팀)
+- `bake-kit.js`: 유니폼 그림 만들기. 유니폼 색이나 번호(`KIT`)를 바꾸면 이걸 돌린 뒤 `node tools/bake-kit.mjs`로 `models/kit_*.webp`를 다시 만들 것. 게임은 이 그림을 그대로 씀(접속마다 칠하면 몇 초 걸려서)
 
 확인 스크립트 작성 요령:
 - 모듈 안 변수(`cur`, `st`, `PX`, `RX`, `CS`, `genPitch`, `judge`, `next`…)를 바로 쓸 수 있음.

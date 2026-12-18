@@ -36,8 +36,6 @@ button:disabled{opacity:.35;cursor:default}
 .ctrl button{min-height:66px;font:400 26px/1 "Black Han Sans",sans-serif;border:0;color:#08110b}
 #bB{background:var(--ball)}#bS{background:var(--strike);color:#1a1200}
 .ctrl kbd{font:12px "Noto Sans KR",sans-serif;opacity:.6;margin-left:6px}
-/* 선수 모델을 받고 준비하는 동안 경기장 조명이 꺼진 것처럼 어둡게 덮었다가, 다 되면 조명이 두 번에 걸쳐 켜지며 밝아짐(준비 중 멈칫하는 걸 가림) */
-#lights{position:absolute;inset:0;background:#020308;opacity:.88;pointer-events:none}
 #ht{position:absolute;left:12px;top:10px;font-size:13px;color:#d8deeb;background:rgba(5,8,15,.6);padding:3px 10px;border-radius:999px}
 #speed{position:absolute;right:12px;top:10px;background:#0b0f0b;border:2px solid #2b3a2b;border-radius:6px;padding:2px 10px;font:400 26px/1.1 "Anton",sans-serif;color:#ffd84a;letter-spacing:1px;opacity:0;transition:opacity .2s}
 #speed small{font:12px "Noto Sans KR",sans-serif;color:#cfd6c0;margin-left:4px}
@@ -121,7 +119,6 @@ body:has(#menu.on) .top,body:has(#menu.on) .ctrl{visibility:hidden}
   <div id="wrap">
     <canvas id="gl" aria-hidden="true"></canvas>
     <canvas id="cv" aria-label="주심 시점 경기장"></canvas>
-    <div id="lights" aria-hidden="true"></div>
     <div id="ht"></div>
     <div id="speed"></div>
     <div id="call"></div>
@@ -483,12 +480,12 @@ function upBall(t,ghost){
 }
 /* ---------- Mixamo 선수 모델 (models/lewis.glb: 몸 하나 + 동작 pitch, bat, catch, swing) ---------- */
 // TR: 투구 동작에서 공이 손을 떠나는 시각(초). 게임의 WIND와 같아야 함
-const MD={ok:false,rel:null,wait:true};   // wait: 선수 모델을 받는 중. 그동안은 간이 선수(막대 모양)를 그리지 않고 빈 경기장만 보여 줌
+const MD={ok:false,rel:null,wait:true};   // wait: 선수 모델을 받는 중. 처음 화면에서는 어차피 선수를 안 그리고, 경기 중에 모델을 못 받았을 때만 간이 선수(막대 모양)를 씀
 function boneMap(o){const m={};o.traverse(c=>{if(c.isBone){const k=c.name.replace(/^mixamorig\d*:?/,'');if(!m[k])m[k]=c}});return m}
 function inst(gl,clipName,tint){
   const o=skClone(gl.scene);
   o.traverse(c=>{if(c.isSkinnedMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false;const m=c.material.clone(),k=c.name.replace(/^Ch\d+_/,'');if(tint[k]!==undefined)m.color.setHex(tint[k]);if(c.geometry.attributes.color)m.vertexColors=true;m.roughness=.82;m.metalness=0;c.material=m}});
-  scene.add(o);const mx=new T3.AnimationMixer(o),clip=gl.animations.find(a=>a.name===clipName),ac=mx.clipAction(clip);
+  o.visible=false;scene.add(o);const mx=new T3.AnimationMixer(o),clip=gl.animations.find(a=>a.name===clipName),ac=mx.clipAction(clip);   // 자리와 크기를 잡기 전에는 숨김(준비를 여러 프레임에 나누는 동안 거대한 모델과 그림자가 보이지 않게)
   ac.play();
   return{o,mx,ac,clip,B:boneMap(o)};
 }
@@ -1127,7 +1124,7 @@ function frame(now){
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
   if(hell){g.translate(W/2+sx,H/2+sy);g.rotate(rot);g.scale(1.04,1.04);g.translate(-W/2,-H/2)}
   cam3.position.set(cam.x,cam.y,-cam.z);cam3.rotation.set(cam.p,0,0);
-  const on=!!cur;pit.grp.visible=bat.grp.visible=catc.grp.visible=mitt.visible=on&&!MD.wait;if(MD.ok)PM.o.visible=BM.o.visible=CM.o.visible=batStick.visible=on;
+  const on=!!cur,pl=on&&st!=='menu';pit.grp.visible=bat.grp.visible=catc.grp.visible=mitt.visible=pl&&!MD.wait;if(MD.ok)PM.o.visible=BM.o.visible=CM.o.visible=batStick.visible=pl;   // 처음 화면에는 선수 없이 빈 경기장만, 플레이볼을 누르면 선수가 섬
   if(!on){handBall.visible=ballM.visible=false;ghosts.forEach(m=>m.visible=false);renderer.render(scene,cam3);return}
   let el,tf,ph;
   if(st==='review'){tf=revTf(now);el=WIND+tf}
@@ -1168,11 +1165,9 @@ function drawMask(){
 }
 showBest();resize();cur=genPitch();st='menu';requestAnimationFrame(frame);
 {const sb=$('start');sb.disabled=true;sb.textContent='선수 불러오는 중';
- loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{MD.wait=false;sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch();lightsOn()})}
-// 조명 켜기: 그래픽 준비를 어두울 때 미리 끝내고 선수까지 두 프레임 그린 뒤, 팡 팡 두 번 밝아졌다가 완전히 켜짐
-function lightsOn(){const el=$('lights');try{renderer.compile(scene,cam3)}catch(e){}
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{const k=matchMedia('(prefers-reduced-motion: reduce)').matches?[{opacity:.88},{opacity:0}]:[{opacity:.88},{opacity:.88,offset:.06},{opacity:.5,offset:.09},{opacity:.5,offset:.4},{opacity:.2,offset:.43},{opacity:.2,offset:.68},{opacity:0}];
-    const a=el.animate(k,{duration:1300,fill:'forwards'});a.onfinish=()=>el.style.display='none'}))}
+ loadModels(p=>sb.textContent=`선수 불러오는 중 ${Math.round(p*100)}%`).catch(e=>console.warn('선수 모델을 못 불러와 기본 모양으로 진행',e)).finally(()=>{MD.wait=false;sb.disabled=false;sb.textContent='플레이볼';if(st==='menu')cur=genPitch();warmUp()})}
+// 그래픽 준비(셰이더)를 처음 화면에 있는 동안 미리 해 둠. 선수는 처음 화면에서 숨겨 두므로 잠깐 보이게 한 채로 준비
+function warmUp(){if(!MD.ok)return;const L=[PM.o,BM.o,CM.o,batStick];L.forEach(o=>o.visible=true);try{renderer.compile(scene,cam3)}catch(e){}L.forEach(o=>o.visible=false)}
 window.__ok=1;
 }
 </script>

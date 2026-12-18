@@ -12,7 +12,7 @@ ws=new WebSocket(pg.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);ws.o
 await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await send('Page.reload',{});await sl(1500);
 const ev=async x=>(await send('Runtime.evaluate',{expression:x,returnByValue:true})).result.value;
 for(let i=0;i<120;i++){if(await ev('!!(window.__dbg&&window.__started)'))break;await sl(500)}
-await sl(2500);
+await sl(2500);for(let i=0;i<180;i++){if(await ev('!!window.__done'))break;await sl(500)}await sl(300);   // 확인 스크립트가 끝날 때까지(최대 90초) 기다렸다 찍음
 if(process.argv[4]==='ptr'){const tp=(type,y)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:450,y}]});
   const drag=async d=>{await ev('window.__mark=1');await tp('touchStart',250);for(let k=1;k<=6;k++){await tp('touchMove',250+d*k/6);await sl(30)}await tp('touchEnd',0);await sl(2500);return (await ev('typeof window.__mark'))==='undefined'?'새로고침됨':'그대로'};
   console.log('40px:',await drag(40));console.log('140px:',await drag(140));}

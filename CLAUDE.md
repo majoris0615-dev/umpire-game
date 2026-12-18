@@ -56,6 +56,9 @@
   - 당한 팀만 더그아웃(타자 팀 1루 쪽, 수비 팀 3루 쪽)에서 다섯 명이 달려와 주심을 때림. 주심 시점, 만화 글자와 별, 현실 모드는 마스크에 금.
   - 끝나면(또는 화면을 누르면) 판정 카드. 그 공은 타자, 투수 반응 없음. 결과 화면에 "맞은 횟수".
   - 동작은 `models/brawl.json`(`tools/pages/brawl.html`로 만듦). 첫 로딩에 넣지 않고 경기 시작 때 따로 받음. 새 기능 동작도 이렇게 따로 둘 것.
+- **1루심 모드**(`role`, `FB`, `fbGen`, `fbFrame`): 처음 화면 위 탭(주심, 1루심)으로 고름. 내야 땅볼 10플레이, 세이프/아웃 판정. 난이도 없음, 기록 키 `ump1_best`.
+  - 플레이마다 공 도착(tB), 발 도착(tF), 아웃 완성(tO)을 먼저 정하고 장면을 맞춤. 특이 상황(점프 포구, 발 떨어짐)은 한 판에 1~2번.
+  - 동작은 `models/first.json`(`tools/pages/first.html`로 만듦). 1루심을 처음 고를 때 받음. 자세한 건 `docs/1루심_설계.md` 11장.
 - **처음 화면(전광판)**: 상자 없이 경기장 위에 제목과 최고 기록, 아래에 난이도 세 칸과 "플레이볼". 규칙과 크레딧(라이선스 표시)은 `#info` 창. 메뉴가 떠 있는 동안 상단 바와 판정 버튼은 숨김.
 - **판정 카드**: 휴대폰에서는 타자 반대쪽 옆에 뜸(`#card.cR/.cL`).
 - **흡연장** `smoke/index.html`: 친구가 만든 디지털 흡연장.
@@ -88,7 +91,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 |---|---|
 | `serve-game.js` | 포트 8768. `/x/이름.html`이 index.html에 `tools/checks/이름.js`를 끼워 보냄. 시간 고정(`window.__T` ms). 로그는 `tools/out/log3.txt` |
 | `run-check.mjs 이름` | 휴대폰 크기 헤드리스 Edge로 위 페이지를 열고 `window.__done`까지 기다림. 느리면 `DPR=1` |
-| `shot.mjs 이름 출력.png` | 같은 방식으로 화면 전체를 찍음 |
+| `shot.mjs 이름 출력.png` | 같은 방식으로 열고, 확인 스크립트가 `window.__done`을 켤 때까지(최대 90초) 기다렸다 화면 전체를 찍음 |
 | `serve-anim.js`, `run-page.mjs` | 포트 8765. `tools/pages/`의 동작 분석, 내보내기 페이지용 |
 | `decode-img.js` | 확인 스크립트가 로그로 보낸 그림(`IMG data:...`)을 jpg로 꺼냄 |
 | `stop-edge.ps1` | 남은 도구용 Edge 끄기. `powershell -ExecutionPolicy Bypass -File tools/stop-edge.ps1` |
@@ -99,6 +102,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 - `checkswing.js`: 체크스윙 멈춘 정도별 주심 화면과 판독 영상
 - `menu-a.js`: 처음 화면을 휴대폰 크기로 찍기용(`shot.mjs menu-a 출력.png`)
 - `brawl.js`: 벤치클리어링 장면을 시간별로 찍고 끝난 뒤 카드가 나오는지 (타자 팀, 수비 팀)
+- `first-flow.js`: 1루심 한 판 흐름(메뉴 탭, 10플레이, 카드, 판독 넘기기, 결과, 기록, 주심으로 돌아가기). `first-shot.js`, `first-close.js`, `first-top.js`: 1루심 장면 찍기. `first-menu.js`, `first-res.js`: `shot.mjs`로 처음 화면, 결과 이미지
 - `bake-kit.js`: 유니폼 그림 만들기. 유니폼 색이나 번호(`KIT`)를 바꾸면 이걸 돌린 뒤 `node tools/bake-kit.mjs`로 `models/kit_*.webp`를 다시 만들 것. 게임은 이 그림을 그대로 씀(접속마다 칠하면 몇 초 걸려서)
 
 확인 스크립트 작성 요령:
@@ -108,7 +112,7 @@ Mixamo에서 Lewis(With Skin, FBX)로 받은 동작을 `tools/pages/react.html`�
 
 ## 남은 계획, 보류
 
-- **1루심 모드 (중단):** 설계는 `docs/1루심_설계.md`에 확정. 경기장까지 만들고 커밋함(배포 안 함). 내야수 포구와 송구, 1루수 포구, 주자 감속 Mixamo 동작을 못 찾아 멈춤.
+- **1루심 모드 남은 것:** 오심 반응(1루수 항의, 주자 헬멧 던지기), 발 떨어짐을 진짜 동작으로 바꾸기.
 
 - 투수 약한/강한 반응: Mixamo에서 Disappointed, Angry Gesture 같은 동작을 받으면 로진백과 섞기.
 - 흡연장 같이 쓰기 서버: Render 정적 사이트에서는 못 돌림. 사용자 결정 대기.
